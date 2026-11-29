@@ -203,6 +203,22 @@ section.dark .fr .bar2 { background:#DEFA5F; }
   .s-country .row { break-inside:avoid; margin-bottom:14px; }
   .s-terms .two { gap:40px; }
 }
+
+/* ===== 수치 분석 + 다크 모드 간격 ===== */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) section.dark { background:#0a0b0d; border:1px solid rgba(255,255,255,.10); } }
+:root[data-theme="dark"] section.dark { background:#0a0b0d; border:1px solid rgba(255,255,255,.10); }
+.fr { grid-template-columns:minmax(110px,190px) minmax(0,1fr) 72px; }
+.fr small { line-height:1.4; }
+.squeeze { display:flex; align-items:flex-end; flex-wrap:wrap; gap:6px 22px; padding:4px 0 2px; }
+.squeeze small { display:block; font-size:12px; color:var(--mute); font-weight:700; margin-bottom:6px; }
+.squeeze b { font:800 clamp(36px,7vw,60px)/1 Poppins,"Pretendard Variable",sans-serif; letter-spacing:-.045em; }
+.squeeze b i { font:700 15px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; font-style:normal; margin-left:5px; color:var(--ink2); letter-spacing:0; }
+.squeeze .lime { color:#DEFA5F; }
+.squeeze .arr { font-size:28px; color:var(--mute); padding-bottom:8px; }
+.sq-note { font-size:13px; color:var(--ink2); line-height:1.6; }
+.kpis b em { font:700 14px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; font-style:normal; margin-left:3px; color:var(--ink2); letter-spacing:0; }
+@media (max-width:480px) { .fr { grid-template-columns:minmax(96px,120px) minmax(0,1fr) 56px; } }
+@media (max-width:560px) { .kpis.cum { grid-template-columns:1fr !important; } .kpis.cum > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; } .kpis.cum small { order:-1; margin:0; } }
 </style>
 </head>
 <body>
@@ -236,7 +252,7 @@ section.dark .fr .bar2 { background:#DEFA5F; }
 <script>
 const SB_URL = 'https://wbmiszonrsxpjzbnppfz.supabase.co', SB_KEY = 'sb_publishable_J8EkuZW7bpB1MGXbHkz8WA_Yl26qAQX';
 const CC_NAME = { KR:'한국', JP:'일본', US:'미국', FR:'프랑스', UK:'영국', IT:'이탈리아', BR:'브라질', AU:'호주', TH:'태국', DE:'독일', ES:'스페인', TR:'튀르키예', CA:'캐나다', MX:'멕시코', IN:'인도', ID:'인도네시아', VN:'베트남', SG:'싱가포르', TW:'대만', PH:'필리핀', MY:'말레이시아', HK:'홍콩', SA:'사우디', PL:'폴란드', NL:'네덜란드', AR:'아르헨티나', CO:'콜롬비아', EG:'이집트', ZA:'남아공', NG:'나이지리아', PK:'파키스탄' };
-const S = { mode:'loading', rows:[], range:14, basis:'n', cc:'all', sel:null, terms:{}, sort:'pos', trends:[] };
+const S = { mode:'loading', rows:[], range:14, basis:'n', cc:'all', sel:null, terms:{}, sort:'pos', trends:[], cstats:{}, newsN:null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const pc = (n, tot) => tot ? n / tot * 100 : 0;
@@ -370,17 +386,15 @@ function termsHTML(d, v) {
 }
 
 function pipelineHTML(d) {
-  const day = S.rows.filter(r => r.day === d), total = day.reduce((t, r) => t + (+r.pos_n) + (+r.neu_n) + (+r.neg_n), 0);
-  const nCc = new Set(day.map(r => r.cc)).size, allDays = [...new Set(S.rows.map(r => r.day))].sort(), nDays = allDays.length, last = allDays[allDays.length - 1];
-  const tr = S.trends || [], topics = tr.length, byKw = {}; tr.forEach(t => { (byKw[t.keyword_id] = byKw[t.keyword_id] || new Set()).add(t.cc); });
-  const shared = Object.values(byKw).filter(x => x.size >= 2).length, max = Math.max(total, 1);
-  const frow = (name, sub, n, op) => `<div class="fr"><span>${name}<small>${sub}</small></span><div class="bar2" style="width:${Math.max(3, n / max * 100)}%;opacity:${op}"></div><span class="v">${n.toLocaleString()}</span></div>`;
+  const allDays = [...new Set(S.rows.map(r => r.day))].sort(), nDays = allDays.length, last = allDays[allDays.length - 1];
+  const nCc = new Set(S.rows.filter(r => r.day === d).map(r => r.cc)).size;
+  const cum = S.rows.reduce((o, r) => (o.p += +r.pos_n, o.u += +r.neu_n, o.n += +r.neg_n, o), { p: 0, u: 0, n: 0 }), tot = cum.p + cum.u + cum.n;
   const step = (n, en, t, p, em) => `<li><span class="no">${n}</span><span class="en">${en}</span><h3>${t}</h3><p>${p}</p><em>${em}</em></li>`;
   return `<section class="dark"><span class="eb">HOW IT WORKS</span><h2>데이터는 이렇게 모여요</h2><p class="cap">사람이 고르지 않고, 매일 같은 순서로 자동으로 쌓여요.${S.mode === 'demo' ? ' (지금 숫자는 샘플이에요)' : ''}</p>
     <div class="card"><div class="kpis"><div><b class="num">${nCc}</b><small>대상 국가</small></div><div><b class="num">${nDays}</b><small>쌓인 날짜</small></div><div><b class="num">${md(last)}</b><small>최근 수집일</small></div></div>
     <div class="flow" aria-label="데이터 흐름"><span>Google Trends</span><i>+</i><span>Google News 헤드라인</span><i>→</i><span>교차 확인</span><i>→</i><span>Claude 분석</span><i>→</i><span>일간 스냅샷</span></div>
-    ${topics ? `<div class="funnel"><div class="sec-h" style="margin:0">${md(d)} 처리량</div>
-      ${frow('분석한 검색어', '전체 인기 검색어', total, 1)}${frow('오늘의 화제', '앱에 노출 중', topics, .6)}${frow('공통 화제', '2개국 이상 동시', shared, .35)}</div>` : ''}
+    <div class="funnel" id="funnelSlot"><p class="hint">집계하는 중이에요…</p></div>
+    ${tot ? `<div class="kpis cum"><div><b class="num">${tot.toLocaleString()}<em>건</em></b><small>누적 분석 검색어 · 최근 ${nDays}일</small></div><div><b class="num">${Math.round(tot / Math.max(nDays, 1)).toLocaleString()}<em>건</em></b><small>하루 평균 분석량</small></div><div><b class="num">${f0(pc(cum.p, tot))} : ${f0(pc(cum.n, tot))}</b><small>누적 긍정 : 부정</small></div></div>` : ''}
     <ol class="steps">
       ${step(1, 'INGEST', '수집', '나라별 구글 트렌드 급상승 검색어와, 같은 날 각국에서 보도된 주요 헤드라인을 함께 모아요. 기사 본문은 읽지 않고 제목·출처·링크만 사용해요.', nCc + '개국 수집 중' + (nCc < 31 ? ' · 31개국까지 확대 중' : '') + ' · 매일 00:00 (KST)')}
       ${step(2, 'CROSS-CHECK', '교차 확인 · 정제', '검색에서 급상승한 주제가 실제 보도에서도 다뤄지는지 대조하고, 둘 다 확인되면 \'검색+보도\' 표시를 남겨요. 도구성 검색어와 중복은 걸러내고, 나라가 달라도 같은 이야기면 한 키워드로 묶어요.', '근거 없는 요약은 제외')}
@@ -388,6 +402,40 @@ function pipelineHTML(d) {
       ${step(4, 'STORE', '적재', '하루 단위 스냅샷으로 저장해서 날짜별 추이와 나라별 비교를 계산해요. 한 곳이 실패해도 나머지 나라는 그대로 쌓여요.', '앱과 대시보드가 같은 데이터를 사용')}
     </ol>
     <p class="hint">구글 트렌드를 지원하지 않는 나라는 뉴스 헤드라인만으로 화제를 만들고, 이 경우 감정 통계에서는 제외돼요. 중국은 수집 가능한 공개 데이터가 없어 제외돼요. 분류는 자동으로 이뤄져 오차가 있을 수 있어요.</p></div></section>`;
+}
+
+/* ---- '몇 건을 모아서 몇 건으로 줄였나' (수집 통계가 있으면 그걸, 없으면 지금 있는 데이터로) ---- */
+function demoStats(d) {
+  const r = rng(d.split('-').join('') | 0);
+  return Object.keys(CC_NAME).map(cc => ({ day: d, cc, trend_items: 25, related_articles: 50 + Math.round(r() * 24), headlines: 26 + Math.round(r() * 12), topics: 3 + Math.round(r()), press_topics: 1 + Math.round(r() * 2), sentiment_items: 25, news_only: false }));
+}
+async function fillFunnel(d, token) {
+  const slot = $('#funnelSlot'); if (!slot) return;
+  let st = S.cstats[d];
+  if (!st) { try { st = S.mode === 'demo' ? demoStats(d) : await sbGet(`collect_stats_daily?select=*&day=eq.${d}`); } catch (e) { st = []; } S.cstats[d] = st; }
+  let nNews = 0;
+  if (!st.length && S.mode !== 'demo') { if (S.newsN == null) { try { S.newsN = (await sbGet('trend_news?select=trend_id&is_sample=eq.false&limit=2000')).length; } catch (e) { S.newsN = 0; } } nNews = S.newsN; }
+  if (token !== S.tok || !$('#funnelSlot')) return;
+  $('#funnelSlot').innerHTML = funnelHTML(d, st, nNews);
+}
+function funnelHTML(d, st, nNews) {
+  const day = S.rows.filter(r => r.day === d), analyzed = day.reduce((t, r) => t + (+r.pos_n) + (+r.neu_n) + (+r.neg_n), 0);
+  const tr = S.trends || [], byKw = {}; tr.forEach(t => { (byKw[t.keyword_id] = byKw[t.keyword_id] || new Set()).add(t.cc); });
+  const shared = Object.values(byKw).filter(x => x.size >= 2).length, sum = k => st.reduce((n, r) => n + (+r[k] || 0), 0);
+  const big = (l1, v1, l2, v2) => `<div class="squeeze"><div><small>${l1}</small><b class="num">${v1.toLocaleString()}<i>건</i></b></div><span class="arr">→</span><div><small>${l2}</small><b class="num lime">${v2.toLocaleString()}<i>개</i></b></div></div>`;
+  let head, rows;
+  if (st.length) {
+    const a = sum('trend_items'), b = sum('related_articles'), c = sum('headlines'), raw = a + b + c, topics = sum('topics') || tr.length, press = sum('press_topics'), sent = sum('sentiment_items');
+    const k = topics ? raw / topics : 0, keep = raw ? topics / raw * 100 : 0;
+    head = big('수집한 원천 자료', raw, md(d) + ' 화제', topics) + `<p class="sq-note">원천 자료 약 ${k.toFixed(1)}건을 화제 1개로 압축했어요 · 전체의 ${keep.toFixed(1)}%만 남겼어요</p>`;
+    rows = [['수집한 원천 자료', `검색어 ${a.toLocaleString()} · 연관 기사 ${b.toLocaleString()} · 헤드라인 ${c.toLocaleString()}`, raw, 1], ['분석한 검색어', '긍정·중립·부정으로 분류', sent, .8], ['화제로 선정', '앱에 노출', topics, .55], ['검색 + 보도 확인', '두 소스에서 동시에 확인', press, .4], ['공통 화제', '2개국 이상 동시', shared, .28]];
+  } else {
+    const topics = tr.length, k = topics ? analyzed / topics : 0;
+    head = big('분석한 검색어', analyzed, md(d) + ' 화제', topics) + `<p class="sq-note">검색어 약 ${k.toFixed(1)}건 중 1건이 화제가 됐어요 · 원천 자료 전체 건수는 다음 수집부터 함께 기록돼요</p>`;
+    rows = [['분석한 검색어', '긍정·중립·부정으로 분류', analyzed, 1], ['연결된 뉴스 기사', '노출 중인 화제에 붙은 기사', nNews, .7], ['화제로 선정', '앱에 노출', topics, .5], ['공통 화제', '2개국 이상 동시', shared, .3]];
+  }
+  const max = Math.max(1, ...rows.map(r => r[2]));
+  return `<div class="sec-h" style="margin:0">${md(d)} 처리량</div>${head}` + rows.map(([n, sub, v, op]) => `<div class="fr"><span>${n}<small>${sub}</small></span><div class="bar2" style="width:${Math.max(2, v / max * 100)}%;opacity:${op}"></div><span class="v">${v.toLocaleString()}</span></div>`).join('');
 }
 
 async function render() {
@@ -412,6 +460,7 @@ async function render() {
   document.querySelectorAll('.cc-note').forEach(e => e.remove());
   bindTrend(ds); bindRows();
   document.querySelectorAll('#segSort button').forEach(b => b.onclick = () => { S.sort = b.dataset.s; render(); });
+  fillFunnel(S.sel, token);
   const v = await termsFor(S.sel); if (token === S.tok) $('#termsSlot').innerHTML = termsHTML(S.sel, v);
 }
 
