@@ -277,6 +277,11 @@ section.dark .card { background:transparent !important; border:0 !important; pad
 .part-tag { font:700 11px/1 Poppins,sans-serif; letter-spacing:.14em; padding:7px 10px; border-radius:999px; background:var(--sel-bg); color:var(--sel-fg); }
 .back-world { margin-left:8px; background:none; border:0; padding:0; color:var(--ink); font:700 13px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .part-h .rail { width:100%; margin-top:6px; }
+
+.part-h.scope { border-top:0; padding-top:0; }
+.row.is-sel .nm { font-weight:900; }
+.row.is-sel { background:color-mix(in srgb, var(--sel-bg) 22%, transparent); border-radius:12px; outline:2px solid var(--sel-bg); outline-offset:3px; }
+.row { cursor:pointer; }
 </style>
 </head>
 <body>
@@ -304,7 +309,7 @@ section.dark .card { background:transparent !important; border:0 !important; pad
 <script>
 const SB_URL = 'https://wbmiszonrsxpjzbnppfz.supabase.co', SB_KEY = 'sb_publishable_J8EkuZW7bpB1MGXbHkz8WA_Yl26qAQX';
 const CC_NAME = { KR:'한국', JP:'일본', US:'미국', FR:'프랑스', UK:'영국', IT:'이탈리아', BR:'브라질', AU:'호주', TH:'태국', DE:'독일', ES:'스페인', TR:'튀르키예', CA:'캐나다', MX:'멕시코', IN:'인도', ID:'인도네시아', VN:'베트남', SG:'싱가포르', TW:'대만', PH:'필리핀', MY:'말레이시아', HK:'홍콩', SA:'사우디', PL:'폴란드', NL:'네덜란드', AR:'아르헨티나', CO:'콜롬비아', EG:'이집트', ZA:'남아공', NG:'나이지리아', PK:'파키스탄' };
-const S = { mode:'loading', rows:[], range:14, basis:'n', cc:'KR', picked:false, sel:null, terms:{}, sort:'pos', trends:[], cstats:{}, newsN:null };
+const S = { mode:'loading', rows:[], range:14, basis:'n', cc:'all', sel:null, terms:{}, sort:'pos', trends:[], cstats:{}, newsN:null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const pc = (n, tot) => tot ? n / tot * 100 : 0;
@@ -448,7 +453,7 @@ function countryHTML(d) {
   const list = ccs.map(cc => ({ cc, a: agg(d, cc) })).filter(x => x.a.tot).sort((x, y) => S.sort === 'neg' ? y.a.N - x.a.N : y.a.P - x.a.P);
   return `<div class="card"><div class="seg sm" id="segSort"><button data-s="pos" aria-pressed="${S.sort === 'pos'}">긍정 많은 순</button><button data-s="neg" aria-pressed="${S.sort === 'neg'}">부정 많은 순</button></div>
     <div class="legend"><span><i class="sw" style="background:var(--pos)"></i>긍정</span><span><i class="sw" style="background:var(--neu)"></i>중립</span><span><i class="sw" style="background:var(--neg)"></i>부정</span></div>
-    <div class="rows">${list.map(({ cc, a }) => `<div class="row" data-cc="${cc}"><span class="nm">${CC_NAME[cc] || cc}</span><div class="rbar" role="img" aria-label="${CC_NAME[cc]} 긍정 ${f0(a.P)} 중립 ${f0(a.U)} 부정 ${f0(a.N)}">${a.P > 0 ? `<div class="p" style="flex:${a.P}"></div>` : ''}${a.U > 0 ? `<div class="u" style="flex:${a.U}"></div>` : ''}${a.N > 0 ? `<div class="n" style="flex:${a.N}"></div>` : ''}</div><span class="fig num">${f0(S.sort === 'neg' ? a.N : a.P)}</span></div>`).join('') || '<p class="hint">이 날짜의 데이터가 없어요.</p>'}</div></div>`;
+    <div class="rows">${list.map(({ cc, a }) => `<div class="row${cc === S.cc ? ' is-sel' : ''}" data-cc="${cc}"><span class="nm">${CC_NAME[cc] || cc}</span><div class="rbar" role="img" aria-label="${CC_NAME[cc]} 긍정 ${f0(a.P)} 중립 ${f0(a.U)} 부정 ${f0(a.N)}">${a.P > 0 ? `<div class="p" style="flex:${a.P}"></div>` : ''}${a.U > 0 ? `<div class="u" style="flex:${a.U}"></div>` : ''}${a.N > 0 ? `<div class="n" style="flex:${a.N}"></div>` : ''}</div><span class="fig num">${f0(S.sort === 'neg' ? a.N : a.P)}</span></div>`).join('') || '<p class="hint">이 날짜의 데이터가 없어요.</p>'}</div></div>`;
 }
 
 function termsHTML(d, v, cc = 'all') {
@@ -520,15 +525,14 @@ function railHTML() {
   const have = new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc)), list = Object.keys(CC_NAME).filter(cc => have.has(cc));
   if (!list.length) return '';
   const card = (cc, name, net, img) => { const k = kindOf(net); return `<button type="button" class="cc-card" data-cc="${cc}" data-k="${k}" aria-pressed="${S.cc === cc}" aria-label="${name} 분위기 지수 ${idxTxt(net)}"><img src="${img}" alt="" loading="lazy" decoding="async" width="26" height="26"><b>${name}</b><i class="ix num">${idxTxt(net)}</i></button>`; };
-  return `<div class="rail${S.railOpen ? ' open' : ''}"><p class="rail-n">카드의 숫자는 분위기 지수예요 (긍정 − 부정, %p)</p><div class="rail-in">${list.map(cc => card(cc, CC_NAME[cc], agg(S.sel, cc).net, flagUrl(cc))).join('')}</div><button type="button" class="rail-more" aria-expanded="${!!S.railOpen}">${S.railOpen ? '접기' : '나라 모두 보기 (' + list.length + ')'}</button></div>`;
+  return `<div class="rail${S.railOpen ? ' open' : ''}"><p class="rail-n">카드의 숫자는 분위기 지수예요 (긍정 − 부정, %p)</p><div class="rail-in">${card('all', '전체', agg(S.sel, 'all').net, 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f30d.svg')}${list.map(cc => card(cc, CC_NAME[cc], agg(S.sel, cc).net, flagUrl(cc))).join('')}</div><button type="button" class="rail-more" aria-expanded="${!!S.railOpen}">${S.railOpen ? '접기' : '나라 모두 보기 (' + list.length + ')'}</button></div>`;
 }
 const segR = () => `<div class="seg" role="group" aria-label="기간">${[7, 14, 30].map(n => `<button data-r="${n}" aria-pressed="${S.range === n}">최근 ${n}일</button>`).join('')}</div>`;
 const segB = () => `<div class="seg" role="group" aria-label="집계 기준">${[['n', '검색어 수'], ['t', '검색량']].map(([b, t]) => `<button data-b="${b}" aria-pressed="${S.basis === b}">${t}</button>`).join('')}</div>`;
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest && e.target.closest('.rail')) e.target.style.visibility = 'hidden'; }, true);
 $('#app').addEventListener('click', e => {
   if (e.target.closest('.rail-more')) { S.railOpen = !S.railOpen; render(); return; }
-  const c = e.target.closest('.cc-card'); if (c) { S.cc = c.dataset.cc; S.picked = true; hideTip(); render(); return; }
-  if (e.target.closest('.back-world')) { S.picked = false; render(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const c = e.target.closest('.cc-card'); if (c) { S.cc = c.dataset.cc; hideTip(); render(); return; }
   const r = e.target.closest('button[data-r]'); if (r) { S.range = +r.dataset.r; render(); return; }
   const b = e.target.closest('button[data-b]'); if (b) { S.basis = b.dataset.b; render(); }
 });
@@ -544,25 +548,23 @@ async function render() {
   const ds = days(); if (!ds.length) { app.innerHTML = '<div class="card"><p class="hint">선택한 기간에는 표시할 데이터가 없습니다. 다른 기간을 선택해 보세요.</p></div>'; return; }
   if (!S.sel || !ds.includes(S.sel)) S.sel = ds[ds.length - 1];
   const prev = ds[ds.indexOf(S.sel) - 1] || null, token = (S.tok = (S.tok || 0) + 1);
-  { const have = [...new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc))]; if (have.length && !have.includes(S.cc)) S.cc = have.includes('KR') ? 'KR' : Object.keys(CC_NAME).find(c => have.includes(c)) || have[0]; }
-  const nm = CC_NAME[S.cc] || S.cc, prevC = prev;
-  { const h1 = $('.hero h1'), sub = $('.hero .sub'); if (h1) h1.innerHTML = S.picked ? `오늘, ${nm}${josa(nm)}<br><em>어떤 분위기일까요?</em>` : '오늘, 세계는<br><em>어떤 분위기일까요?</em>'; if (sub) sub.textContent = S.picked ? `매일 자정, ${nm}의 인기 검색어를 모아 그날의 분위기를 살펴봅니다.` : '매일 자정, 세계 여러 나라의 인기 검색어를 모아 그날의 분위기를 살펴봅니다.'; document.title = S.picked ? `${nm}의 분위기 - All Earth 데이터 분석` : '세상 모든 곳의 지금을 만나다 - All Earth 데이터 분석'; }
+  { const have = [...new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc))]; if (S.cc !== 'all' && !have.includes(S.cc)) S.cc = 'all'; }
+  const cc = S.cc, isAll = cc === 'all', nm = isAll ? '세계' : (CC_NAME[cc] || cc);
+  { const h1 = $('.hero h1'), sub = $('.hero .sub'); if (h1) h1.innerHTML = `오늘, ${nm}${josa(nm)}<br><em>어떤 분위기일까요?</em>`; if (sub) sub.textContent = isAll ? '매일 자정, 세계 여러 나라의 인기 검색어를 모아 그날의 분위기를 살펴봅니다.' : `매일 자정, ${nm}의 인기 검색어를 모아 그날의 분위기를 살펴봅니다.`; document.title = isAll ? '세상 모든 곳의 지금을 만나다 - All Earth 데이터 분석' : `${nm}의 분위기 - All Earth 데이터 분석`; }
+  const rk = isAll ? 0 : (() => { const l = [...new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc))].map(c => ({ c, n: agg(S.sel, c).net, t: agg(S.sel, c).tot })).filter(x => x.t).sort((a, b) => b.n - a.n); return { r: l.findIndex(x => x.c === cc) + 1, n: l.length }; })();
+  const cmpCap = isAll ? `${mdk(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 막대를 누르면 그 나라를 자세히 볼 수 있어요.` : `${mdk(S.sel)} 기준 · ${nm}${josa(nm)} ${rk.n}개국 중 분위기 지수 ${rk.r}위예요. 강조된 막대가 ${nm}이에요.`;
   app.innerHTML = `<div class="grid">
-    <div class="part-h"><span class="part-tag">WORLD</span><h2>세계 한눈에</h2><p class="cap">${mdk(S.sel)} 기준 · 모든 나라를 합친 세계의 분위기예요.</p></div>
-    <section class="s-mood"><span class="eb">TODAY</span><h2>오늘의 분위기</h2><p class="cap">${mdk(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p><div class="sec-tools">${segB()}</div>${kpiHTML(S.sel, prev, ds[ds.length - 1])}</section>
-    <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>하루하루는 어땠을까요?</h2><p class="cap">그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.</p><div class="sec-tools">${segR()}</div>${trendHTML(ds, 'all', 'w')}</section>
-    <section class="s-country"><span class="eb">COMPARE</span><h2>나라별 분위기 비교</h2><p class="cap">${mdk(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 막대를 누르면 그 나라를 자세히 볼 수 있어요.</p>${countryHTML(S.sel)}</section>
+    <div class="part-h scope"><span class="part-tag">SELECT</span><h2>${isAll ? '세계 전체를 보고 있어요' : nm + '의 분위기를 보고 있어요'}</h2><p class="cap">나라 카드를 누르면 아래 내용이 모두 그 나라로 바뀌어요.</p>${railHTML()}</div>
+    <section class="s-mood"><span class="eb">TODAY</span><h2>${isAll ? '오늘의 분위기' : nm + '의 분위기'}</h2><p class="cap">${mdk(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p><div class="sec-tools">${segB()}</div>${kpiHTML(S.sel, prev, ds[ds.length - 1], cc)}</section>
+    <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>${isAll ? '하루하루는 어땠을까요?' : nm + '의 하루하루'}</h2><p class="cap">${isAll ? '그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.' : '최근 ' + S.range + '일간 ' + nm + '의 긍정·부정 비율 변화예요. 그래프에서 날짜를 골라 보세요.'}</p><div class="sec-tools">${segR()}</div>${trendHTML(ds, cc, 'w')}</section>
+    <section class="s-country"><span class="eb">COMPARE</span><h2>나라별 분위기 비교</h2><p class="cap">${cmpCap}</p>${countryHTML(S.sel)}</section>
     <div id="termsSlot" class="s-terms"></div>
-    <div class="part-h" id="ccPart"><span class="part-tag">COUNTRY</span><h2>나라별로 살펴봐요</h2><p class="cap">나라 카드를 누르면 그 나라의 분위기와 소식이 아래에 나와요.${S.picked ? ' <button type="button" class="back-world">세계 전체로 돌아가기 ↑</button>' : ''}</p>${railHTML()}</div>
-    <section class="s-mood"><span class="eb">COUNTRY</span><h2>${nm}의 분위기</h2><p class="cap">${mdk(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p><div class="sec-tools">${segB()}</div>${kpiHTML(S.sel, prevC, ds[ds.length - 1], S.cc)}</section>
-    <section class="s-trend"><span class="eb">COUNTRY</span><h2>${nm}의 하루하루</h2><p class="cap">최근 ${S.range}일간 ${nm}의 긍정·부정 비율 변화예요. 그래프에서 날짜를 골라 보세요.</p><div class="sec-tools">${segR()}</div>${trendHTML(ds, S.cc, 'c')}</section>
-    <div id="termsSlotC" class="s-terms"></div>
     ${pipelineHTML(S.sel)}</div>`;
   document.querySelectorAll('.cc-note').forEach(e => e.remove());
-  bindTrend(ds, 'all', 'w'); bindTrend(ds, S.cc, 'c'); bindRows();
+  bindTrend(ds, cc, 'w'); bindRows();
   document.querySelectorAll('#segSort button').forEach(b => b.onclick = () => { S.sort = b.dataset.s; render(); });
   fillFunnel(S.sel, token);
-  const v = await termsFor(S.sel); if (token === S.tok) { $('#termsSlot').innerHTML = termsHTML(S.sel, v, 'all'); $('#termsSlotC').innerHTML = termsHTML(S.sel, v, S.cc); }
+  const v = await termsFor(S.sel); if (token === S.tok) $('#termsSlot').innerHTML = termsHTML(S.sel, v, cc);
 }
 
 function bindTrend(ds, cc = 'all', uid = 'w') {
@@ -580,7 +582,7 @@ function bindRows() {
     const show = e => { const a = agg(S.sel, el.dataset.cc), k = S.basis === 'n' ? '건' : '';
       showTip(`<b>${CC_NAME[el.dataset.cc]}</b><br>부정 ${f0(a.N)} · 중립 ${f0(a.U)} · 긍정 ${f0(a.P)}<br>지수 ${sgn(a.net)}%p`, e.clientX, e.clientY); };
     el.addEventListener('pointermove', show); el.addEventListener('pointerleave', hideTip);
-    el.addEventListener('click', () => { S.cc = el.dataset.cc; S.picked = true; hideTip(); render().then(() => { const t = $('#ccPart'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+    el.addEventListener('click', () => { S.cc = S.cc === el.dataset.cc ? 'all' : el.dataset.cc; hideTip(); render(); scrollTo({ top: 0, behavior: 'smooth' }); });
   });
 }
 
