@@ -161,11 +161,12 @@ async function buildCountry(cc, prevSlugs) {
   let items = [], trendErr = '';
   try { items = await fetchTrends(COUNTRIES[cc][0]); } catch (e) { trendErr = e.message; }
   const press = await fetchPress(cc);
+  META[cc] = Object.assign(META[cc] || {}, { headlines: press.length });
   let usePress = press;
   if (!items.length) {   // 구글 트렌드가 안 되는 나라는 뉴스 헤드라인만으로 만들어요 (감정 통계는 만들지 않아요)
     if (!press.length) throw new Error('항목 없음' + (trendErr ? ` (트렌드 ${trendErr}, 뉴스도 없음)` : ''));
     items = press.map(p => ({ term: p.title, traffic: 0, news: [{ title: p.title, source: p.source, url: p.url }] }));
-    usePress = []; META[cc] = { newsOnly: true }; log(`  ${cc} 트렌드 없음(${trendErr || '빈 목록'}) → 뉴스 헤드라인으로 대체`);
+    usePress = []; META[cc].newsOnly = true; log(`  ${cc} 트렌드 없음(${trendErr || '빈 목록'}) → 뉴스 헤드라인으로 대체`);
   } else RAW[cc] = items;
   const out = await claude(SYSTEM, promptFor(cc, items, usePress));
   const topics = [], rej = { 근거부족: 0, 뉴스없음: 0, 내용부족: 0, slug없음: 0 };
@@ -303,6 +304,13 @@ export async function main() {
   for (const cc of done) { try { sentRows.push(...await classifySentiment(cc)); } catch (e) { log(`감정 분류 건너뜀 ${cc}:`, e.message); } await sleep(800); }
   const tally = sentRows.reduce((m, r) => (m[r.sentiment] = (m[r.sentiment] || 0) + 1, m), {});
   log('감정 통계:', JSON.stringify(tally), `(${sentRows.length}건)`);
+  const statRows = done.map(cc => {
+    const m = META[cc] || {}, raw = m.newsOnly ? [] : (RAW[cc] || []);
+    return { day: TODAY, cc, trend_items: raw.length, related_articles: raw.reduce((n, i) => n + i.news.length, 0), headlines: m.headlines || 0,
+      topics: results[cc].length, press_topics: results[cc].filter(t => t.press).length, sentiment_items: sentRows.filter(r => r.cc === cc).length, news_only: !!m.newsOnly };
+  });
+  const sum = k => statRows.reduce((n, r) => n + r[k], 0);
+  log(`수집 원천 자료 ${sum('trend_items') + sum('related_articles') + sum('headlines')}건 (검색어 ${sum('trend_items')} · 연관 기사 ${sum('related_articles')} · 보도 헤드라인 ${sum('headlines')}) → 화제 ${sum('topics')}개`);
 
   if (DRY) {
     console.log(JSON.stringify(Object.fromEntries(done.map(cc => [cc, results[cc]])), null, 1));
@@ -333,6 +341,9 @@ export async function main() {
         try { await save(sentRows.map(({ term_ko, summary_ko, ...r }) => r)); } catch (e2) { log('감정 통계 저장 실패 (15_sentiment.sql 실행했는지 확인):', e2.message); }
       }
     }
+    /* 수집 통계(대시보드의 '몇 건을 모아서 몇 건으로 줄였나'용). 실패해도 계속해요 */
+    try { await sb('POST', 'collect_stats_daily?on_conflict=day,cc', statRows, 'resolution=merge-duplicates,return=minimal'); }
+    catch (e) { log('수집 통계 저장 건너뜀 (18_collect_stats.sql 실행했는지 확인):', e.message); }
     /* 어디에도 안 쓰이고 아무도 Keep하지 않은 키워드는 정리 */
     const [allKw, used, kept] = await Promise.all([sb('GET', 'keywords?select=id'), sb('GET', 'trends?select=keyword_id'), sb('GET', 'keeps?select=keyword_id')]);
     const live = new Set([...used.map(r => r.keyword_id), ...kept.map(r => r.keyword_id)]);
@@ -342,7 +353,8 @@ export async function main() {
 
   const summary = `## 수집 결과 (${TODAY}${DRY ? ', 시험 실행: 저장 안 함' : ''})\n성공 ${done.length}개국 / 실패 ${failed.length}개국 · 감정 통계 ${sentRows.length}건 (긍정 ${tally.positive || 0} / 중립 ${tally.neutral || 0} / 부정 ${tally.negative || 0})\n\n` +
     done.map(cc => `- **${cc}**${META[cc]?.newsOnly ? ' (뉴스 기반)' : ''}${notReg.includes(cc) ? ' (앱 미등록: 저장 안 함)' : ''} ${results[cc].map(t => `${t.title}(${t.status}${t.press ? ', 검색+보도' : ''}${t.photo ? ', 사진 있음' : ''})`).join(', ')}`).join('\n') +
-    `\n\n검색+보도 동시 확인된 화제: ${done.reduce((n, cc) => n + results[cc].filter(t => t.press).length, 0)} / ${done.reduce((n, cc) => n + results[cc].length, 0)}` +
+    `\n\n수집한 원천 자료 ${sum('trend_items') + sum('related_articles') + sum('headlines')}건 (검색어 ${sum('trend_items')} · 연관 기사 ${sum('related_articles')} · 보도 헤드라인 ${sum('headlines')}) → 화제 ${sum('topics')}개 · 감정 분류 ${sum('sentiment_items')}건` +
+    `\n검색+보도 동시 확인된 화제: ${done.reduce((n, cc) => n + results[cc].filter(t => t.press).length, 0)} / ${done.reduce((n, cc) => n + results[cc].length, 0)}` +
     (notReg.length ? `\n앱에 등록되지 않은 나라(화제 저장 건너뜀, 감정 통계는 저장): ${notReg.join(', ')}` : '') + (failed.length ? `\n\n실패:\n${failed.map(f => '- ' + f).join('\n')}` : '') + '\n';
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
