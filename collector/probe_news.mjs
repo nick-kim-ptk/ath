@@ -49,23 +49,27 @@ async function robots(url) {
 }
 
 const res = {};
-const ccs = Object.keys(FEEDS).filter(cc => !ONLY.length || ONLY.includes(cc));
-for (const cc of ccs) {
+let gdeltFails = 0;
+const T0 = Date.now(), LIMIT = 24 * 60 * 1000;   // 24분 안에 끝내요
+const ccs0 = Object.keys(FEEDS).filter(cc => !ONLY.length || ONLY.includes(cc)), ccs = [];
+let stopped = false;
+for (const cc of ccs0) {
+  if (Date.now() - T0 > LIMIT) { stopped = true; console.log('시간 제한(24분)으로 여기서 멈춰요'); break; }
+  ccs.push(cc);
   const F = FEEDS[cc], r = { name: F.name, gn: null, gdelt: null, feeds: [] };
   // 1) 구글 뉴스
   const gn = await get(`https://news.google.com/rss?hl=${F.gn.hl}&gl=${F.gn.gl}&ceid=${encodeURIComponent(F.gn.ceid)}`);
   const gi = gn.ok ? parseFeed(gn.text) : [];
   r.gn = { ok: gi.length > 0, status: gn.status || gn.err, n: gi.length, sample: gi.slice(0, 2).map(x => x.title) };
-  // 2) GDELT (5초에 1번 제한)
-  // 429(요청 과다)가 나오면 기다렸다가 최대 3번 다시 시도해요
-  let gd, arts = [];
-  for (let k = 0; k < 4; k++) {
-    gd = await get(`https://api.gdeltproject.org/api/v2/doc/doc?query=sourcecountry:${F.gdelt}&mode=artlist&maxrecords=10&format=json&timespan=1d&sort=datedesc`);
+  // 2) GDELT (429가 계속 나면 시간을 아끼려고 건너뛰어요)
+  let gd = { status: '건너뜀' }, arts = [];
+  if (gdeltFails < 3) {
+    gd = await get(`https://api.gdeltproject.org/api/v2/doc/doc?query=sourcecountry:${F.gdelt}&mode=artlist&maxrecords=10&format=json&timespan=1d&sort=datedesc`, 12000);
     try { arts = JSON.parse(gd.text).articles || []; } catch { arts = []; }
-    if (arts.length || (gd.status !== 429 && gd.status !== 0)) break;
-    await sleep(15000);
+    gdeltFails = arts.length ? 0 : gdeltFails + 1;
+    await sleep(5200);   // GDELT 제한 (5초에 1번)
   }
-  r.gdelt = { ok: arts.length > 0, status: gd.status || gd.err, n: arts.length, sample: arts.slice(0, 2).map(a => a.title) };
+  r.gdelt = { ok: arts.length > 0, status: gd.status || gd.err || '', n: arts.length, sample: arts.slice(0, 2).map(x => x.title) };
   // 3) 언론사 RSS
   for (const f of F.feeds) {
     const x = await get(f.url), it = x.ok ? parseFeed(x.text) : [];
@@ -73,13 +77,14 @@ for (const cc of ccs) {
     r.feeds.push({ name: f.name, url: f.url, ok: it.length > 0, status: x.status || x.err, n: it.length, newest: it[0]?.date ? ago(it[0].date) : '', sample: it[0]?.title || '', robots: rb });
     await sleep(300);
   }
-  res[cc] = r; await sleep(5200);   // GDELT 제한 (5초에 1번)
+  res[cc] = r; await sleep(300);
   console.log(`${cc} 구글뉴스 ${r.gn.ok ? 'OK' : 'X'} · GDELT ${r.gdelt.ok ? 'OK' : 'X'} · 언론 ${r.feeds.filter(f => f.ok).length}/${r.feeds.length}`);
 }
 
 const e = b => b ? '✅' : '❌';
 let md = `## 뉴스 소스 접속 검사 (${new Date().toISOString().slice(0, 10)})\n\n| 나라 | 구글 뉴스 | GDELT | 언론 RSS (성공/후보) |\n|---|---|---|---|\n`;
 for (const cc of ccs) { const r = res[cc]; md += `| ${cc} ${r.name} | ${e(r.gn.ok)} ${r.gn.n} | ${e(r.gdelt.ok)} ${r.gdelt.n} | ${r.feeds.filter(f => f.ok).length}/${r.feeds.length} |\n`; }
+if (stopped) md += `\n> ⏱ 시간 제한으로 ${ccs.length}/${ccs0.length}개국까지만 검사했어요. 나머지는 \`only\`에 넣어서 따로 돌려주세요.\n`;
 const tot = ccs.flatMap(cc => res[cc].feeds);
 md += `\n**언론 RSS 전체: ${tot.filter(f => f.ok).length}/${tot.length} 성공 · robots.txt 제한 ${tot.filter(f => f.robots.blocked).length}곳 · AI 봇 차단 선언 ${tot.filter(f => f.robots.ai).length}곳**\n\n`;
 for (const cc of ccs) {
