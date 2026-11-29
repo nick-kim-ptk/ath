@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>All Earth 지구 분위기</title>
+<title>세상 모든 곳의 지금을 만나다 - All Earth 데이터 분석</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
@@ -259,6 +259,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&am
 const pc = (n, tot) => tot ? n / tot * 100 : 0;
 const f0 = x => Math.round(x) + '%';
 const md = d => d.slice(5).replace('-', '.');
+const mdk = d => (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일';
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const fmtT = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M+' : n >= 1e3 ? Math.round(n / 1e3) + 'K+' : n + '+';
@@ -337,7 +338,7 @@ function faceSVG(k) {
 }
 function kpiHTML(d, prev, latest) {
   const a = agg(d), p = prev ? agg(prev) : null, k = kindOf(a.net), subj = S.cc === 'all' ? '지구' : CC_NAME[S.cc];
-  const title = (d === latest ? '오늘 ' : md(d) + '의 ') + subj + josa(subj) + ' ' + { p:'밝은 소식이 더 많아요', u:'차분한 분위기예요', n:'무거운 소식이 더 많아요' }[k];
+  const title = (d === latest ? '오늘 ' : mdk(d) + '의 ') + subj + josa(subj) + ' ' + { p:'밝은 소식이 더 많아요', u:'차분해요', n:'무거운 소식이 더 많아요' }[k];
   const dl = (cur, old) => p ? `${cur - old >= 0.05 ? '▲' : cur - old <= -0.05 ? '▼' : '–'} 전날보다 ${Math.abs(cur - old).toFixed(1)}%p` : '전날 데이터 없음';
   const tile = (c, label, val, cur, old) => `<div class="tile ${c}"><span class="k"><i class="sw" style="background:var(--${{ p:'pos', u:'neu', n:'neg' }[c]})"></i>${label}</span><span class="v num">${f0(val)}</span><span class="d">${dl(cur, old)}</span></div>`;
   const seg = (cls, v, lab) => v >= 0.5 ? `<div class="${cls}" title="${lab} ${f0(v)}" style="flex:${v}">${v >= 24 ? lab + ' ' + f0(v) : v >= 9 ? f0(v) : ''}</div>` : '';
@@ -383,7 +384,7 @@ function termsHTML(d, v) {
   const f = v.filter(x => S.cc === 'all' || x.cc === S.cc);
   const col = (s, title, col) => { const it = f.filter(x => x.sentiment === s).slice(0, 6);
     return `<div><div class="sec-h"><i class="sw" style="background:var(--${col})"></i>${title}</div><ul class="list">${it.map((x, i) => { const ko = x.term_ko && x.term_ko.trim(), main = ko || x.term, orig = ko && ko.toLowerCase() !== String(x.term).toLowerCase() ? x.term : '', sum = x.summary_ko || ''; return `<li><span class="rk num">${i + 1}</span><span class="t" title="${esc(main)}"><span class="cc">${x.cc}</span>${esc(main)}</span><span class="tr num">${fmtT(+x.traffic)}</span>${sum ? `<span class="hl2">${esc(sum)}</span>` : (x.headline && !ko ? `<span class="hl">${esc(x.headline)}</span>` : '')}${orig ? `<span class="orig">원문 · ${esc(orig)}</span>` : ''}</li>`; }).join('') || '<li><span class="hint" style="grid-column:1/4">해당하는 검색어가 없어요.</span></li>'}</ul></div>`; };
-  return `<section><span class="eb">WHAT'S TRENDING</span><h2>${md(d)}에 많이 찾은 소식</h2><p class="cap">검색량이 큰 순서로, 한국어로 정리해서 보여줘요. 원문 검색어는 아래에 작게 표시돼요.</p><div class="card two">${col('positive', '반가운 소식 · 긍정', 'pos')}${col('negative', '걱정되는 소식 · 부정', 'neg')}</div></section>`;
+  return `<section><span class="eb">WHAT'S TRENDING</span><h2>${mdk(d)}에 많이 찾은 소식</h2><p class="cap">검색량이 큰 순서로, 한국어로 정리해서 보여줘요. 원문 검색어는 아래에 작게 표시돼요.</p><div class="card two">${col('positive', '반가운 소식 · 긍정', 'pos')}${col('negative', '걱정되는 소식 · 부정', 'neg')}</div></section>`;
 }
 
 function pipelineHTML(d) {
@@ -391,7 +392,7 @@ function pipelineHTML(d) {
   const nCc = new Set(S.rows.filter(r => r.day === d).map(r => r.cc)).size;
   const cum = S.rows.reduce((o, r) => (o.p += +r.pos_n, o.u += +r.neu_n, o.n += +r.neg_n, o), { p: 0, u: 0, n: 0 }), tot = cum.p + cum.u + cum.n;
   const step = (n, en, t, p, em) => `<li><span class="no">${n}</span><span class="en">${en}</span><h3>${t}</h3><p>${p}</p><em>${em}</em></li>`;
-  return `<section class="dark"><span class="eb">HOW IT WORKS</span><h2>데이터는 이렇게 모여요</h2><p class="cap">사람이 고르지 않고, 매일 같은 순서로 자동 수집됩니다.${S.mode === 'demo' ? ' (현재 숫자는 샘플입니다)' : ''}</p>
+  return `<section class="dark"><span class="eb">HOW IT WORKS</span><h2>데이터는 이렇게 가공돼요</h2><p class="cap">사람이 고르지 않고, 매일 같은 순서로 자동 수집됩니다.${S.mode === 'demo' ? ' (현재 숫자는 샘플입니다)' : ''}</p>
     <div class="card"><div class="kpis"><div><b class="num">${nCc}</b><small>대상 국가</small></div><div><b class="num">${nDays}</b><small>쌓인 날짜</small></div><div><b class="num">${md(last)}</b><small>최근 수집일</small></div></div>
     <div class="flow" aria-label="데이터 흐름"><span>Google Trends</span><i>+</i><span>Google News 헤드라인</span><i>→</i><span>교차 확인</span><i>→</i><span>Claude 분석</span><i>→</i><span>일간 스냅샷</span></div>
     <div class="funnel" id="funnelSlot"><p class="hint">집계하고 있습니다.</p></div>
