@@ -57,8 +57,14 @@ for (const cc of ccs) {
   const gi = gn.ok ? parseFeed(gn.text) : [];
   r.gn = { ok: gi.length > 0, status: gn.status || gn.err, n: gi.length, sample: gi.slice(0, 2).map(x => x.title) };
   // 2) GDELT (5초에 1번 제한)
-  const gd = await get(`https://api.gdeltproject.org/api/v2/doc/doc?query=sourcecountry:${F.gdelt}&mode=artlist&maxrecords=10&format=json&timespan=1d&sort=datedesc`);
-  let arts = []; try { arts = JSON.parse(gd.text).articles || []; } catch { }
+  // 429(요청 과다)가 나오면 기다렸다가 최대 3번 다시 시도해요
+  let gd, arts = [];
+  for (let k = 0; k < 4; k++) {
+    gd = await get(`https://api.gdeltproject.org/api/v2/doc/doc?query=sourcecountry:${F.gdelt}&mode=artlist&maxrecords=10&format=json&timespan=1d&sort=datedesc`);
+    try { arts = JSON.parse(gd.text).articles || []; } catch { arts = []; }
+    if (arts.length || (gd.status !== 429 && gd.status !== 0)) break;
+    await sleep(15000);
+  }
   r.gdelt = { ok: arts.length > 0, status: gd.status || gd.err, n: arts.length, sample: arts.slice(0, 2).map(a => a.title) };
   // 3) 언론사 RSS
   for (const f of F.feeds) {
