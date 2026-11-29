@@ -1,0 +1,19 @@
+name: 뉴스 소스 검사
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '일부 나라만 (예: KR,JP). 비우면 31개국 전체'
+        type: string
+        default: ''
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node collector/probe_news.mjs
+        env:
+          ONLY: ${{ inputs.only }}
