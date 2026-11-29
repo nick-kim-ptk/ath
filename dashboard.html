@@ -230,6 +230,12 @@ section.dark .fr .bar2 { background:#DEFA5F; }
 .list a.tl:hover .ext, .list a.tl:focus-visible .ext { opacity:1; transform:translate(1px,-1px); }
 .list a.tl:focus-visible { outline:2px solid #DEFA5F; outline-offset:3px; border-radius:6px; }
 @media (max-width:560px) { .list li .t { white-space:normal; overflow:visible; text-overflow:clip; } .list li .tr { white-space:nowrap; } }
+
+/* ===== 간격 통일: 모든 박스 안쪽 여백과 박스 사이 간격을 같은 값으로 ===== */
+section.dark { padding:22px !important; }
+section.dark .card { background:transparent !important; border:0 !important; padding:0 !important; }
+@media (min-width:1024px) { .grid { gap:40px 32px !important; } }
+@media (min-width:1280px) { section.dark { padding:26px !important; } }
 </style>
 </head>
 <body>
@@ -446,8 +452,10 @@ function funnelHTML(d, st, nNews) {
     rows = [['수집한 원천 자료', `검색어 ${a.toLocaleString()} · 연관 기사 ${b.toLocaleString()} · 헤드라인 ${c.toLocaleString()}`, raw, 1], ['분석한 검색어', '긍정·중립·부정으로 분류', sent, .8], ['화제로 선정', '앱에 노출', topics, .55], ['검색 + 보도 확인', '두 소스에서 동시에 확인', press, .4], ['공통 화제', '2개국 이상 동시', shared, .28]];
   } else {
     const topics = tr.length, k = topics ? analyzed / topics : 0;
-    head = big('분석한 검색어', analyzed, mdk(d) + ' 화제', topics) + `<p class="sq-note">검색어 약 ${k.toFixed(1)}건 중 1건이 화제가 됐어요 · 원천 자료 전체 건수는 다음 수집부터 함께 기록돼요</p>`;
+    head = topics ? big('분석한 검색어', analyzed, mdk(d) + ' 화제', topics) + `<p class="sq-note">검색어 약 ${k.toFixed(1)}건 중 1건이 화제가 됐어요 · 원천 자료 전체 건수는 다음 수집부터 함께 기록돼요</p>`
+      : `<div class="squeeze"><div><small>${mdk(d)} 분석한 검색어</small><b class="num">${analyzed.toLocaleString()}<i>건</i></b></div></div><p class="sq-note">원천 자료 전체 건수와 화제 집계는 다음 수집부터 함께 기록돼요</p>`;
     rows = [['분석한 검색어', '긍정·중립·부정으로 분류', analyzed, 1], ['연결된 뉴스 기사', '노출 중인 화제에 붙은 기사', nNews, .7], ['화제로 선정', '앱에 노출', topics, .5], ['공통 화제', '2개국 이상 동시', shared, .3]];
+    if (!topics) rows = rows.filter(r => r[2] > 0);
   }
   const max = Math.max(1, ...rows.map(r => r[2]));
   return `<div class="sec-h" style="margin:0">${mdk(d)} 처리량</div>${head}` + rows.map(([n, sub, v, op]) => `<div class="fr"><span>${n}<small>${sub}</small></span><div class="bar2" style="width:${Math.max(2, v / max * 100)}%;opacity:${op}"></div><span class="v">${v.toLocaleString()}</span></div>`).join('');
