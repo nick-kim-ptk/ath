@@ -1078,6 +1078,17 @@ GEO.nation.TR=[L.TUR_0,L.TUR_1];
 GEO.nation.TW=[L.TWN_0];
 GEO.nation.US=[L.USA_0,L.USA_1,L.USA_2,L.USA_3,L.USA_4,L.USA_5,L.USA_6,L.USA_7,L.USA_8,L.USA_9];
 GEO.nation.VN=[L.VNM_0];
+GEO.nation.PH=[L.PHL_0,L.PHL_1,L.PHL_2,L.PHL_3,L.PHL_4,L.PHL_5,L.PHL_6];
+GEO.nation.MY=[L.MYS_0,L.MYS_1];
+GEO.nation.SA=[L.SAU_0];
+GEO.nation.PL=[L.POL_0];
+GEO.nation.NL=[L.NLD_0];
+GEO.nation.AR=[L.ARG_0,L.ARG_1];
+GEO.nation.CO=[L.COL_0];
+GEO.nation.EG=[L.EGY_0];
+GEO.nation.ZA=[L.ZAF_0];
+GEO.nation.NG=[L.NGA_0];
+GEO.nation.PK=[L.PAK_0];
 })();
 
 
@@ -1107,7 +1118,19 @@ const COUNTRIES = [
   { cc:'ID', name:'인도네시아', en:'Indonesia', ko:'인도네시아', center:[117.0, -2.5], tz:'Asia/Jakarta', c:['#6D4C41','#F2E3DC'], dark:false },
   { cc:'VN', name:'베트남', en:'Vietnam', ko:'베트남', center:[106.3, 16.2], tz:'Asia/Ho_Chi_Minh', c:['#00897B','#D6F5F1'], dark:false },
   { cc:'SG', name:'싱가포르', en:'Singapore', ko:'싱가포르', center:[103.82, 1.35], tz:'Asia/Singapore', c:['#5E6B7A','#E4E9EE'], dark:false },
-  { cc:'TW', name:'대만', en:'Taiwan', ko:'대만', center:[121.0, 23.7], tz:'Asia/Taipei', c:['#5E35B1','#E7DCF8'], dark:false }
+  { cc:'TW', name:'대만', en:'Taiwan', ko:'대만', center:[121.0, 23.7], tz:'Asia/Taipei', c:['#5E35B1','#E7DCF8'], dark:false },
+  { cc:'PH', name:'필리핀', en:'Philippines', ko:'필리핀', center:[122.0, 12.9], tz:'Asia/Manila', c:['#2F80ED','#DCEBFF'], dark:false },
+  { cc:'MY', name:'말레이시아', en:'Malaysia', ko:'말레이시아', center:[102.0, 4.2], tz:'Asia/Kuala_Lumpur', c:['#8E24AA','#F1DAF7'], dark:false },
+  { cc:'HK', name:'홍콩', en:'Hong Kong', ko:'홍콩', center:[114.17, 22.32], tz:'Asia/Hong_Kong', c:['#B39DDB','#2B1B54'], g:'#7E57C2', dark:true },
+  { cc:'SA', name:'사우디아라비아', en:'Saudi Arabia', ko:'사우디아라비아', center:[45.0, 24.0], tz:'Asia/Riyadh', c:['#33691E','#E2F2D3'], dark:false },
+  { cc:'PL', name:'폴란드', en:'Poland', ko:'폴란드', center:[19.1, 52.0], tz:'Europe/Warsaw', c:['#C62828','#FFE1E0'], dark:false },
+  { cc:'NL', name:'네덜란드', en:'Netherlands', ko:'네덜란드', center:[5.3, 52.2], tz:'Europe/Amsterdam', c:['#FB8C00','#4A2800'], g:'#E07A00', dark:true },
+  { cc:'AR', name:'아르헨티나', en:'Argentina', ko:'아르헨티나', center:[-64.0, -34.0], tz:'America/Argentina/Buenos_Aires', c:['#4FC3F7','#06364D'], g:'#1E9BD1', dark:true },
+  { cc:'CO', name:'콜롬비아', en:'Colombia', ko:'콜롬비아', center:[-74.3, 4.6], tz:'America/Bogota', c:['#FBC02D','#4A3600'], g:'#D9A000', dark:true },
+  { cc:'EG', name:'이집트', en:'Egypt', ko:'이집트', center:[30.8, 26.8], tz:'Africa/Cairo', c:['#A1887F','#3B2A24'], g:'#8D6E63', dark:true },
+  { cc:'ZA', name:'남아프리카공화국', en:'South Africa', ko:'남아공', center:[24.7, -29.0], tz:'Africa/Johannesburg', c:['#00796B','#D5F3EE'], dark:false },
+  { cc:'NG', name:'나이지리아', en:'Nigeria', ko:'나이지리아', center:[8.7, 9.1], tz:'Africa/Lagos', c:['#2E7D32','#DDF3DE'], dark:false },
+  { cc:'PK', name:'파키스탄', en:'Pakistan', ko:'파키스탄', center:[69.3, 30.4], tz:'Asia/Karachi', c:['#455A64','#E0E7EA'], dark:false }
 ];
 
 const CATEGORIES = { food:'푸드', tech:'테크', life:'라이프', culture:'컬처', fashion:'패션', wellness:'웰니스', travel:'여행' };
@@ -1416,7 +1439,19 @@ const CITIES = [
   { id:'jakarta',  name:'JAKARTA',   ko:'자카르타', cc:'ID' },
   { id:'hochiminh', name:'HO CHI MINH', ko:'호치민', cc:'VN' },
   { id:'singapore', name:'SINGAPORE', ko:'싱가포르', cc:'SG' },
-  { id:'taipei',   name:'TAIPEI',    ko:'타이베이', cc:'TW' }
+  { id:'taipei',   name:'TAIPEI',    ko:'타이베이', cc:'TW' },
+  { id:'manila', name:'MANILA', ko:'마닐라', cc:'PH' },
+  { id:'kualalumpur', name:'KUALA LUMPUR', ko:'쿠알라룸푸르', cc:'MY' },
+  { id:'hongkong', name:'HONG KONG', ko:'홍콩', cc:'HK' },
+  { id:'riyadh', name:'RIYADH', ko:'리야드', cc:'SA' },
+  { id:'warsaw', name:'WARSAW', ko:'바르샤바', cc:'PL' },
+  { id:'amsterdam', name:'AMSTERDAM', ko:'암스테르담', cc:'NL' },
+  { id:'buenosaires', name:'BUENOS AIRES', ko:'부에노스아이레스', cc:'AR' },
+  { id:'bogota', name:'BOGOTÁ', ko:'보고타', cc:'CO' },
+  { id:'cairo', name:'CAIRO', ko:'카이로', cc:'EG' },
+  { id:'johannesburg', name:'JOHANNESBURG', ko:'요하네스버그', cc:'ZA' },
+  { id:'lagos', name:'LAGOS', ko:'라고스', cc:'NG' },
+  { id:'karachi', name:'KARACHI', ko:'카라치', cc:'PK' }
 ];
 
 /* 사용자가 직접 올린 것처럼 보이는 샘플. likes = "나도 봤어" 수 */
