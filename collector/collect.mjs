@@ -256,6 +256,44 @@ async function sb(method, path, body, prefer) {
 }
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+
+/* ---------- 4. 유튜브 인기 영상 (별도 단계: 실패해도 기존 수집에는 영향 없어요) ---------- */
+const YT_KEY = (process.env.YOUTUBE_API_KEY || '').trim();
+const YT_ALL = 5, YT_NEWS = 3;   // 나라마다 전체 인기 5개 + 뉴스·정치(카테고리 25) 3개
+async function ytChart(cc, catId, n) {
+  const u = new URL('https://www.googleapis.com/youtube/v3/videos');
+  u.search = new URLSearchParams({ part: 'snippet,statistics', chart: 'mostPopular', regionCode: cc === 'UK' ? 'GB' : cc, maxResults: String(Math.max(n, 10)), ...(catId ? { videoCategoryId: catId } : {}), key: YT_KEY }).toString();
+  const r = await fetchT(u.toString(), 20000);
+  if (r.status === 403) { const t = await r.text(); if (/quota/i.test(t)) { const e = new Error('유튜브 일일 한도 초과'); e.fatal = true; throw e; } throw new Error('HTTP 403 (키 제한/사용 설정 확인)'); }
+  if (r.status === 400 || r.status === 404) return [];    // 이 나라엔 해당 차트가 없어요
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j.items || []).map(v => ({ video_id: v.id, title: String(v.snippet?.title || '').slice(0, 200), channel: String(v.snippet?.channelTitle || '').slice(0, 100), published_at: v.snippet?.publishedAt || null,
+    views: +(v.statistics?.viewCount || 0), thumb: v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.high?.url || v.snippet?.thumbnails?.default?.url || '' })).filter(v => v.video_id && v.title && v.thumb).slice(0, n);
+}
+async function youtubeStep(targets) {
+  const got = {}; let nAll = 0, nNews = 0, noNews = [], fail = [];
+  for (const cc of targets) {
+    try {
+      const all = await ytChart(cc, null, YT_ALL);
+      let news = []; try { news = await ytChart(cc, '25', YT_NEWS); } catch (e) { if (e.fatal) throw e; log(`  유튜브 ${cc} 뉴스 차트 실패:`, e.message); }
+      if (!news.length) noNews.push(cc);
+      got[cc] = { all, news }; nAll += all.length; nNews += news.length;
+    } catch (e) { if (e.fatal) { fail.push(cc + '(한도)'); break; } fail.push(cc); log(`  유튜브 ${cc} 실패:`, e.message); }
+    await new Promise(r => setTimeout(r, 120));
+  }
+  if (!DRY && Object.keys(got).length) {
+    try {
+      for (const [cc, g] of Object.entries(got)) for (const [kind, list] of [['all', g.all], ['news', g.news]]) {
+        if (kind === 'all' && !list.length) continue;      // 받아오지 못했으면 어제 것을 그대로 둬요
+        await sb('DELETE', `youtube_popular?cc=eq.${cc}&kind=eq.${kind}`);
+        if (list.length) await sb('POST', 'youtube_popular', list.map((v, i) => ({ cc, kind, rank: i + 1, ...v, fetched_day: TODAY })), 'return=minimal');
+      }
+    } catch (e) { log('유튜브 저장 건너뜀 (19_youtube.sql 실행했는지 확인):', e.message); fail.push('저장'); }
+  }
+  return `\n\n유튜브 인기 영상: ${Object.keys(got).length}개국 · 전체 ${nAll}개 · 뉴스·정치 ${nNews}개${noNews.length ? ` (뉴스 차트 없는 나라: ${noNews.join(', ')})` : ''}${fail.length ? `\n유튜브 실패: ${fail.join(', ')}` : ''}`;
+}
+
 export async function main() {
   const targets = Object.keys(COUNTRIES).filter(cc => !ONLY.length || ONLY.includes(cc));
   /* 어제 있던 slug (같은 화제가 이어지면 ONGOING) */
@@ -351,12 +389,16 @@ export async function main() {
     for (let i = 0; i < orphan.length; i += 50) await sb('DELETE', `keywords?id=in.(${orphan.slice(i, i + 50).map(encodeURIComponent).join(',')})`);
   }
 
+  let ytInfo = '';
+  if (YT_KEY) { try { ytInfo = await youtubeStep(targets); } catch (e) { log('유튜브 수집 건너뜀:', e.message); ytInfo = '\n\n유튜브 수집 건너뜀: ' + e.message; } }
+  else log('YOUTUBE_API_KEY 가 없어서 유튜브 수집은 건너뛰어요');
   const summary = `## 수집 결과 (${TODAY}${DRY ? ', 시험 실행: 저장 안 함' : ''})\n성공 ${done.length}개국 / 실패 ${failed.length}개국 · 감정 통계 ${sentRows.length}건 (긍정 ${tally.positive || 0} / 중립 ${tally.neutral || 0} / 부정 ${tally.negative || 0})\n\n` +
     done.map(cc => `- **${cc}**${META[cc]?.newsOnly ? ' (뉴스 기반)' : ''}${notReg.includes(cc) ? ' (앱 미등록: 저장 안 함)' : ''} ${results[cc].map(t => `${t.title}(${t.status}${t.press ? ', 검색+보도' : ''}${t.photo ? ', 사진 있음' : ''})`).join(', ')}`).join('\n') +
     `\n\n수집한 원천 자료 ${sum('trend_items') + sum('related_articles') + sum('headlines')}건 (검색어 ${sum('trend_items')} · 연관 기사 ${sum('related_articles')} · 보도 헤드라인 ${sum('headlines')}) → 화제 ${sum('topics')}개 · 감정 분류 ${sum('sentiment_items')}건` +
     `\n검색+보도 동시 확인된 화제: ${done.reduce((n, cc) => n + results[cc].filter(t => t.press).length, 0)} / ${done.reduce((n, cc) => n + results[cc].length, 0)}` +
     (notReg.length ? `\n앱에 등록되지 않은 나라(화제 저장 건너뜀, 감정 통계는 저장): ${notReg.join(', ')}` : '') + (failed.length ? `\n\n실패:\n${failed.map(f => '- ' + f).join('\n')}` : '') + '\n';
-  console.log(summary);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  const summaryAll = summary + ytInfo;
+  console.log(summaryAll);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryAll);
 }
 if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });
