@@ -496,10 +496,10 @@ function ytHTML(cc) {
   if (!S.yt || !S.yt.length) return '';
   const isAll = cc === 'all', nm = isAll ? '' : CC_NAME[cc], tab = S.ytTab;
   let list = S.yt.filter(v => v.kind === tab && (isAll || v.cc === cc));
-  if (isAll) list = list.sort((a, b) => b.views - a.views).slice(0, 12);
+  if (isAll) { const top = {}; list.forEach(v => { if (!top[v.cc] || v.rank < top[v.cc].rank) top[v.cc] = v; }); list = Object.values(top).sort((a, b) => b.views - a.views); }
   const tabs = `<div class="seg" role="group" aria-label="영상 종류">${[['all', '전체 인기'], ['news', '뉴스·시사']].map(([k, t]) => `<button data-yt="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>`;
   const card = (v, i) => `<a class="yt-card" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.video_id)}" target="_blank" rel="noopener noreferrer"><span class="yt-th">${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy" decoding="async">` : ''}${isAll ? `<i class="yt-cc">${esc(CC_NAME[v.cc] || v.cc)}</i>` : `<i class="yt-rk num">${i + 1}</i>`}</span><b class="yt-t">${esc(v.title)}</b><span class="yt-m">${esc(v.channel || '')}${v.channel ? ' · ' : ''}${fmtViews(+v.views || 0)}</span></a>`;
-  return `<section class="s-yt"><span class="eb">NOW WATCHING</span><h2>${isAll ? '지금 세계가 보는 영상' : nm + '에서 지금 인기 있는 영상'}</h2><p class="cap">유튜브 인기 영상이에요. 누르면 유튜브에서 새 창으로 열려요.${isAll ? ' 조회수가 많은 순서로 보여줘요.' : ''}</p><div class="sec-tools">${tabs}</div>${list.length ? `<div class="yt-grid">${list.map(card).join('')}</div>` : `<div class="card"><p class="hint">${tab === 'news' ? '이 나라는 지금 불러올 뉴스·시사 영상이 없어요.' : '지금 불러올 영상이 없어요.'}</p></div>`}</section>`;
+  return `<section class="s-yt"><span class="eb">NOW WATCHING</span><h2>${isAll ? '나라별로 지금 가장 인기 있는 영상' : nm + '에서 지금 인기 있는 영상'}</h2><p class="cap">유튜브 인기 영상이에요. 누르면 유튜브에서 새 창으로 열려요.${isAll ? ' 나라마다 1위 영상을 하나씩, 조회수가 많은 순서로 보여줘요.' : ''}</p><div class="sec-tools">${tabs}</div>${list.length ? `<div class="yt-grid">${list.map(card).join('')}</div>` : `<div class="card"><p class="hint">${tab === 'news' ? '이 나라는 지금 불러올 뉴스·시사 영상이 없어요.' : '지금 불러올 영상이 없어요.'}</p></div>`}</section>`;
 }
 
 function pipelineHTML(d) {
