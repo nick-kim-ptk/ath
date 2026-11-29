@@ -256,6 +256,10 @@ section.dark .card { background:transparent !important; border:0 !important; pad
 .cc-card:focus-visible, .rail-more:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .rail-more { display:inline-block; height:34px; padding:0 4px; background:none; border:0; color:var(--ink2); font:700 13px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 @media (max-width:760px) { .rail-in { --h:78px; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; max-height:calc(var(--h) * 2 + 6px); } .cc-card b { font-size:12px; } .cc-card img { width:22px; height:22px; } }
+
+.sec-tools { display:flex; flex-wrap:wrap; gap:8px; }
+.rail { margin:0 0 4px; }
+.rail-n { margin:0; }
 </style>
 </head>
 <body>
@@ -269,15 +273,6 @@ section.dark .card { background:transparent !important; border:0 !important; pad
 </div></header>
 
 <div class="wrap">
-  <div class="filters" role="group" aria-label="보기 설정">
-    <div class="seg" id="segRange"><button data-r="7">최근 7일</button><button data-r="14">최근 14일</button><button data-r="30">최근 30일</button></div>
-    <span class="sep"></span>
-    <div class="seg" id="segBasis"><button data-b="n">검색어 수</button><button data-b="t">검색량</button></div>
-    <select class="sel" id="selCc" aria-label="나라 선택"></select>
-  </div>
-
-  <nav id="ccRail" class="rail" aria-label="나라 선택" hidden></nav>
-
   <div id="app"></div>
 
   <p class="note">· 특정 화제만 골라 보여주는 것이 아니라, 각 나라의 인기 검색어를 최대 25개까지 함께 살펴봅니다. 사건·사고 관련 검색어도 포함될 수 있습니다.<br>
@@ -486,15 +481,21 @@ function funnelHTML(d, st, nNews) {
 
 const flagUrl = cc => { const c = cc === 'UK' ? 'GB' : cc, h = [...c].map(x => (0x1F1E6 + x.charCodeAt(0) - 65).toString(16)).join('-'); return 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/' + h + '.svg'; };
 const idxTxt = n => { const r = Math.round(n); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r); };
-function renderRail() {
-  const rail = $('#ccRail'), have = new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc)), list = Object.keys(CC_NAME).filter(cc => have.has(cc));
-  if (!list.length) { rail.hidden = true; return; }
+function railHTML() {
+  const have = new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc)), list = Object.keys(CC_NAME).filter(cc => have.has(cc));
+  if (!list.length) return '';
   const card = (cc, name, net, img) => { const k = kindOf(net); return `<button type="button" class="cc-card" data-cc="${cc}" data-k="${k}" aria-pressed="${S.cc === cc}" aria-label="${name} 분위기 지수 ${idxTxt(net)}"><img src="${img}" alt="" loading="lazy" decoding="async" width="26" height="26"><b>${name}</b><i class="ix num">${idxTxt(net)}</i></button>`; };
-  rail.innerHTML = `<div class="rail-h"><span class="rail-l">나라별로 보기</span><span class="rail-n">숫자는 분위기 지수 (긍정 − 부정, %p)</span></div><div class="rail-in">${card('all', '전체', agg(S.sel, 'all').net, 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f30d.svg')}${list.map(cc => card(cc, CC_NAME[cc], agg(S.sel, cc).net, flagUrl(cc))).join('')}</div><button type="button" class="rail-more" aria-expanded="${!!S.railOpen}">${S.railOpen ? '접기' : '나라 모두 보기 (' + list.length + ')'}</button>`;
-  rail.classList.toggle('open', !!S.railOpen); rail.hidden = false;
+  return `<div class="rail${S.railOpen ? ' open' : ''}"><p class="rail-n">카드의 숫자는 분위기 지수예요 (긍정 − 부정, %p)</p><div class="rail-in">${card('all', '전체', agg(S.sel, 'all').net, 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f30d.svg')}${list.map(cc => card(cc, CC_NAME[cc], agg(S.sel, cc).net, flagUrl(cc))).join('')}</div><button type="button" class="rail-more" aria-expanded="${!!S.railOpen}">${S.railOpen ? '접기' : '나라 모두 보기 (' + list.length + ')'}</button></div>`;
 }
-$('#ccRail').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
-$('#ccRail').addEventListener('click', e => { if (e.target.closest('.rail-more')) { S.railOpen = !S.railOpen; renderRail(); return; } const b = e.target.closest('.cc-card'); if (!b) return; S.cc = b.dataset.cc; $('#selCc').value = S.cc; hideTip(); render(); });
+const segR = () => `<div class="seg" id="segRange" role="group" aria-label="기간">${[7, 14, 30].map(n => `<button data-r="${n}" aria-pressed="${S.range === n}">최근 ${n}일</button>`).join('')}</div>`;
+const segB = () => `<div class="seg" id="segBasis" role="group" aria-label="집계 기준">${[['n', '검색어 수'], ['t', '검색량']].map(([b, t]) => `<button data-b="${b}" aria-pressed="${S.basis === b}">${t}</button>`).join('')}</div>`;
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest && e.target.closest('.rail')) e.target.style.visibility = 'hidden'; }, true);
+$('#app').addEventListener('click', e => {
+  if (e.target.closest('.rail-more')) { S.railOpen = !S.railOpen; render(); return; }
+  const c = e.target.closest('.cc-card'); if (c) { S.cc = c.dataset.cc; hideTip(); render(); return; }
+  const r = e.target.closest('#segRange button'); if (r) { S.range = +r.dataset.r; render(); return; }
+  const b = e.target.closest('#segBasis button'); if (b) { S.basis = b.dataset.b; render(); }
+});
 
 async function render() {
   const app = $('#app');
@@ -502,18 +503,15 @@ async function render() {
   $('#badge').textContent = S.mode === 'demo' ? '샘플 데이터 · 미리보기' : S.mode === 'live' ? mdk(S.rows.map(r => r.day).sort().pop()) + ' 기준 데이터' : '';
   $('#badge').className = 'badge' + (S.mode === 'demo' ? ' demo' : '');
   $('#badge').hidden = S.mode === 'loading' || S.mode === 'empty';
-  document.querySelectorAll('#segRange button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === S.range));
-  document.querySelectorAll('#segBasis button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === S.basis));
   if (S.mode === 'loading') { app.innerHTML = '<div class="card"><p class="hint">데이터를 불러오고 있습니다.</p></div>'; return; }
   if (S.mode === 'empty') { app.innerHTML = `<div class="card"><div class="empty">${faceSVG('u')}<b>아직 모인 소식이 없어요</b><span>자동 수집이 한 번 돌고 나면 여기에 분위기가 나타나요.</span><button class="btn" id="goDemo">샘플로 미리 보기</button></div></div>`; $('#goDemo').onclick = () => { S.mode = 'demo'; S.rows = demoRows(); S.sel = null; loadTrends().then(t => { S.trends = t; render(); }); }; return; }
   const ds = days(); if (!ds.length) { app.innerHTML = '<div class="card"><p class="hint">선택한 기간에는 표시할 데이터가 없습니다. 다른 기간을 선택해 보세요.</p></div>'; return; }
   if (!S.sel || !ds.includes(S.sel)) S.sel = ds[ds.length - 1];
-  renderRail();
   const prev = ds[ds.indexOf(S.sel) - 1] || null, token = (S.tok = (S.tok || 0) + 1);
   app.innerHTML = `<div class="grid">
-    <section class="s-mood"><span class="eb">TODAY</span><h2>오늘의 분위기</h2><p class="cap">${mdk(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p>${kpiHTML(S.sel, prev, ds[ds.length - 1])}</section>
-    <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>하루하루는 어땠을까요?</h2><p class="cap">그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.</p>${trendHTML(ds)}</section>
-    <section class="s-country"><span class="eb">BY COUNTRY</span><h2>나라별로 보면</h2><p class="cap">${mdk(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 나라를 누르면 그 나라만 봐요.</p>${countryHTML(S.sel)}</section>
+    <section class="s-mood"><span class="eb">TODAY</span><h2>오늘의 분위기</h2><p class="cap">${mdk(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p><div class="sec-tools">${segB()}</div>${kpiHTML(S.sel, prev, ds[ds.length - 1])}</section>
+    <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>하루하루는 어땠을까요?</h2><p class="cap">그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.</p><div class="sec-tools">${segR()}</div>${trendHTML(ds)}</section>
+    <section class="s-country"><span class="eb">BY COUNTRY</span><h2>나라별로 살펴봐요</h2><p class="cap">${mdk(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 카드나 막대를 누르면 그 나라만 볼 수 있어요.</p>${railHTML()}${countryHTML(S.sel)}</section>
     <div id="termsSlot" class="s-terms"></div>
     ${pipelineHTML(S.sel)}</div>`;
   document.querySelectorAll('.cc-note').forEach(e => e.remove());
@@ -538,15 +536,11 @@ function bindRows() {
     const show = e => { const a = agg(S.sel, el.dataset.cc), k = S.basis === 'n' ? '건' : '';
       showTip(`<b>${CC_NAME[el.dataset.cc]}</b><br>부정 ${f0(a.N)} · 중립 ${f0(a.U)} · 긍정 ${f0(a.P)}<br>지수 ${sgn(a.net)}%p`, e.clientX, e.clientY); };
     el.addEventListener('pointermove', show); el.addEventListener('pointerleave', hideTip);
-    el.addEventListener('click', () => { S.cc = S.cc === el.dataset.cc ? 'all' : el.dataset.cc; $('#selCc').value = S.cc; hideTip(); render(); });
+    el.addEventListener('click', () => { S.cc = S.cc === el.dataset.cc ? 'all' : el.dataset.cc; hideTip(); render(); });
   });
 }
 
 /* ---------- 시작 ---------- */
-$('#selCc').innerHTML = '<option value="all">전체 나라</option>' + Object.entries(CC_NAME).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-$('#selCc').onchange = e => { S.cc = e.target.value; render(); };
-$('#segRange').onclick = e => { const b = e.target.closest('button'); if (b) { S.range = +b.dataset.r; render(); } };
-$('#segBasis').onclick = e => { const b = e.target.closest('button'); if (b) { S.basis = b.dataset.b; render(); } };
 let _rw = 0; addEventListener('resize', () => { const w = $('.wrap').clientWidth; if (Math.abs(w - _rw) > 40 && S.mode !== 'loading') { _rw = w; render(); } });
 (async () => {
   _rw = $('.wrap').clientWidth; render();
