@@ -17,11 +17,11 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg:#111214; --card:#1c1e22; --ink:#f4f4f1; --ink2:#c4c5c9; --mute:#8d9096; --line:rgba(255,255,255,.12); --axis:#3a3c42; --chip:#2a2c31;
   --pos:#5b83ff; --neg:#f4573a; --neu:#6c6c75; --on-neu:#f4f4f1; --pos-t:#1c1e22; --neg-t:#1c1e22; --neu-t:#1c1e22;
-  --sel-bg:#DEFA5F; --sel-fg:#23262C; --btn-bg:#DEFA5F; --btn-fg:#23262C; --face-neu-ink:#f4f4f1; --inset:#141518; color-scheme:dark; } }
+  --sel-bg:#DEFA5F; --sel-fg:#23262C; --btn-bg:#DEFA5F; --btn-fg:#23262C; --face-neu-ink:#f4f4f1; --inset:#26282d; color-scheme:dark; } }
 :root[data-theme="dark"] {
   --bg:#111214; --card:#1c1e22; --ink:#f4f4f1; --ink2:#c4c5c9; --mute:#8d9096; --line:rgba(255,255,255,.12); --axis:#3a3c42; --chip:#2a2c31;
   --pos:#5b83ff; --neg:#f4573a; --neu:#6c6c75; --on-neu:#f4f4f1; --pos-t:#1c1e22; --neg-t:#1c1e22; --neu-t:#1c1e22;
-  --sel-bg:#DEFA5F; --sel-fg:#23262C; --btn-bg:#DEFA5F; --btn-fg:#23262C; --face-neu-ink:#f4f4f1; --inset:#141518; color-scheme:dark; }
+  --sel-bg:#DEFA5F; --sel-fg:#23262C; --btn-bg:#DEFA5F; --btn-fg:#23262C; --face-neu-ink:#f4f4f1; --inset:#26282d; color-scheme:dark; }
 
 * { box-sizing:border-box; }
 body { background:var(--bg); color:var(--ink); font:500 15px/1.55 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif; padding-inline:16px; padding-block:18px 64px; -webkit-font-smoothing:antialiased; word-break:keep-all; overflow-wrap:break-word; }
@@ -205,8 +205,8 @@ section.dark .fr .bar2 { background:#DEFA5F; }
 }
 
 /* ===== 수치 분석 + 다크 모드 간격 ===== */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) section.dark { background:#0a0b0d; border:1px solid rgba(255,255,255,.10); } }
-:root[data-theme="dark"] section.dark { background:#0a0b0d; border:1px solid rgba(255,255,255,.10); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) section.dark { background:#1c1e22; --card:#1c1e22; border:1px solid rgba(255,255,255,.12); } :root:not([data-theme="light"]) section.dark .card { background:transparent; border:0; } }
+:root[data-theme="dark"] section.dark { background:#1c1e22; --card:#1c1e22; border:1px solid rgba(255,255,255,.12); } :root[data-theme="dark"] section.dark .card { background:transparent; border:0; }
 .fr { grid-template-columns:minmax(110px,190px) minmax(0,1fr) 72px; }
 .fr small { line-height:1.4; }
 .squeeze { display:flex; align-items:flex-end; flex-wrap:wrap; gap:6px 22px; padding:4px 0 2px; }
