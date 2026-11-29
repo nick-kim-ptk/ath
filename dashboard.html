@@ -219,6 +219,16 @@ section.dark .fr .bar2 { background:#DEFA5F; }
 .kpis b em { font:700 14px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; font-style:normal; margin-left:3px; color:var(--ink2); letter-spacing:0; }
 @media (max-width:480px) { .fr { grid-template-columns:minmax(96px,120px) minmax(0,1fr) 56px; } }
 @media (max-width:560px) { .kpis.cum { grid-template-columns:1fr !important; } .kpis.cum > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; } .kpis.cum small { order:-1; margin:0; } }
+
+/* ===== 소식 카드: 큰 제목 · 나라 뱃지 · 링크 ===== */
+.s-terms .sec-h, .card.two .sec-h { font-size:clamp(20px,2.4vw,26px); gap:10px; margin-bottom:14px; letter-spacing:-.03em; }
+.card.two .sec-h .sw { width:12px; height:12px; }
+.list .cc { display:inline-block; vertical-align:2px; margin-right:8px; padding:4px 9px; border-radius:999px; background:var(--surface,rgba(127,127,127,.16)); border:1px solid var(--line); font:700 11px/1 "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; letter-spacing:0; color:var(--ink2); }
+.list a.tl { color:inherit; text-decoration:none; }
+.list a.tl .ext { margin-left:5px; font-size:.8em; opacity:.45; transition:opacity .15s, transform .15s; display:inline-block; }
+.list a.tl:hover { text-decoration:underline; text-underline-offset:3px; }
+.list a.tl:hover .ext, .list a.tl:focus-visible .ext { opacity:1; transform:translate(1px,-1px); }
+.list a.tl:focus-visible { outline:2px solid #DEFA5F; outline-offset:3px; border-radius:6px; }
 </style>
 </head>
 <body>
@@ -383,7 +393,7 @@ function countryHTML(d) {
 function termsHTML(d, v) {
   const f = v.filter(x => S.cc === 'all' || x.cc === S.cc);
   const col = (s, title, col) => { const it = f.filter(x => x.sentiment === s).slice(0, 6);
-    return `<div><div class="sec-h"><i class="sw" style="background:var(--${col})"></i>${title}</div><ul class="list">${it.map((x, i) => { const ko = x.term_ko && x.term_ko.trim(), main = ko || x.term, orig = ko && ko.toLowerCase() !== String(x.term).toLowerCase() ? x.term : '', sum = x.summary_ko || ''; return `<li><span class="rk num">${i + 1}</span><span class="t" title="${esc(main)}"><span class="cc">${x.cc}</span>${esc(main)}</span><span class="tr num">${fmtT(+x.traffic)}</span>${sum ? `<span class="hl2">${esc(sum)}</span>` : (x.headline && !ko ? `<span class="hl">${esc(x.headline)}</span>` : '')}${orig ? `<span class="orig">원문 · ${esc(orig)}</span>` : ''}</li>`; }).join('') || '<li><span class="hint" style="grid-column:1/4">해당하는 검색어가 없어요.</span></li>'}</ul></div>`; };
+    return `<div><div class="sec-h"><i class="sw" style="background:var(--${col})"></i>${title}</div><ul class="list">${it.map((x, i) => { const ko = x.term_ko && x.term_ko.trim(), main = ko || x.term, orig = ko && ko.toLowerCase() !== String(x.term).toLowerCase() ? x.term : '', sum = x.summary_ko || ''; return `<li><span class="rk num">${i + 1}</span><span class="t" title="${esc(main)}"><span class="cc">${esc(CC_NAME[x.cc] || x.cc)}</span><a class="tl" href="https://news.google.com/search?q=${encodeURIComponent(x.term)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(main)} 관련 뉴스 새 창으로 보기">${esc(main)}<span class="ext" aria-hidden="true">↗</span></a></span><span class="tr num">${fmtT(+x.traffic)}</span>${sum ? `<span class="hl2">${esc(sum)}</span>` : (x.headline && !ko ? `<span class="hl">${esc(x.headline)}</span>` : '')}${orig ? `<span class="orig">원문 · ${esc(orig)}</span>` : ''}</li>`; }).join('') || '<li><span class="hint" style="grid-column:1/4">해당하는 검색어가 없어요.</span></li>'}</ul></div>`; };
   return `<section><span class="eb">WHAT'S TRENDING</span><h2>${mdk(d)}에 많이 찾은 소식</h2><p class="cap">검색량이 큰 순서로, 한국어로 정리해서 보여줘요. 원문 검색어는 아래에 작게 표시돼요.</p><div class="card two">${col('positive', '반가운 소식 · 긍정', 'pos')}${col('negative', '걱정되는 소식 · 부정', 'neg')}</div></section>`;
 }
 
