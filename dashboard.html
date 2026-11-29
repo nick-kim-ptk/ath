@@ -260,6 +260,14 @@ section.dark .card { background:transparent !important; border:0 !important; pad
 .sec-tools { display:flex; flex-wrap:wrap; gap:8px; }
 .rail { margin:0 0 4px; }
 .rail-n { margin:0; }
+
+.cc-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; } .cc-stats > div:nth-child(-n+2) { grid-column:span 3; } .cc-stats > div:nth-child(n+3) { grid-column:span 2; }
+.cc-stats > div { background:var(--inset); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:3px; min-width:0; }
+.cc-stats small { font-size:12px; color:var(--mute); font-weight:700; }
+.cc-stats b { font-size:22px; letter-spacing:-.03em; line-height:1.15; }
+.cc-stats b i { font:700 12px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; font-style:normal; margin-left:3px; color:var(--ink2); }
+.cc-stats span { font-size:12px; color:var(--ink2); }
+@media (max-width:560px) { .cc-stats { grid-template-columns:1fr 1fr; } .cc-stats > div, .cc-stats > div:nth-child(-n+2), .cc-stats > div:nth-child(n+3) { grid-column:span 1; } .cc-stats > div:last-child { grid-column:1 / -1; } }
 </style>
 </head>
 <body>
@@ -385,11 +393,28 @@ function kpiHTML(d, prev, latest) {
 }
 
 let TW = 720, PR = 74; const TH = 250, PL = 40, PT = 14, PB = 28;
+function ccStatsHTML(ds) {
+  if (S.cc === 'all') return '';
+  const rows = ds.map(d => { const a = agg(d), n = S.rows.filter(r => r.day === d && r.cc === S.cc).reduce((t, r) => t + (+r.pos_n) + (+r.neu_n) + (+r.neg_n), 0); return { d, a, n, all: agg(d, 'all') }; }).filter(x => x.a.tot);
+  if (!rows.length) return '';
+  const mean = f => rows.reduce((t, x) => t + f(x), 0) / rows.length, avg = mean(x => x.a.net), allAvg = mean(x => x.all.net), diff = avg - allAvg;
+  const best = rows.reduce((m, x) => x.a.net > m.a.net ? x : m), worst = rows.reduce((m, x) => x.a.net < m.a.net ? x : m);
+  const pos = mean(x => x.a.P), neg = mean(x => x.a.N), dn = Math.round(mean(x => x.n));
+  const t = (lab, big, sub) => `<div><small>${lab}</small><b class="num">${big}</b><span>${sub}</span></div>`;
+  return `<div class="cc-stats" aria-label="${CC_NAME[S.cc]} 요약">
+    ${t('기간 평균 분위기 지수', sgn(avg), '전체 평균보다 ' + (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + '%p')}
+    ${t('긍정 · 부정 평균', f0(pos) + ' · ' + f0(neg), ds.length + '일 평균')}
+    ${t('가장 밝았던 날', mdk(best.d), '지수 ' + sgn(best.a.net))}
+    ${t('가장 무거웠던 날', mdk(worst.d), '지수 ' + sgn(worst.a.net))}
+    ${t('하루 평균 분석 검색어', dn.toLocaleString() + '<i>건</i>', '하루 최대 25개')}
+  </div>`;
+}
+
 function trendHTML(ds) {
   const vals = ds.map(d => agg(d)), maxV = Math.max(20, Math.ceil(Math.max(...vals.map(v => Math.max(v.P, v.N))) / 10) * 10);
   const X = i => ds.length === 1 ? (PL + TW - PR) / 2 : PL + i * (TW - PL - PR) / (ds.length - 1), Y = v => PT + (1 - v / maxV) * (TH - PT - PB);
   const grid = [0, maxV / 2, maxV].map(t => `<line x1="${PL}" x2="${TW - PR}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t ? 'var(--line)' : 'var(--axis)'}" stroke-width="1.5" stroke-linecap="round"/><text x="${PL - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="var(--mute)" class="num">${t}%</text>`).join('');
-  const step = Math.max(1, Math.ceil(ds.length / 6)), xl = ds.map((d, i) => ((i % step === 0 && (ds.length - 1 - i >= step || i === ds.length - 1)) || i === ds.length - 1) ? `<text x="${X(i)}" y="${TH - 6}" text-anchor="middle" font-size="12" fill="var(--mute)" class="num">${mdk(d)}</text>` : '').join('');
+  const step = Math.max(1, Math.ceil(ds.length / (TW < 500 ? 4 : 6))), xl = ds.map((d, i) => ((i % step === 0 && (ds.length - 1 - i >= step || i === ds.length - 1)) || i === ds.length - 1) ? `<text x="${X(i)}" y="${TH - 6}" text-anchor="middle" font-size="12" fill="var(--mute)" class="num">${mdk(d)}</text>` : '').join('');
   const line = (key, col) => ds.length > 1 ? `<polyline fill="none" stroke="var(--${col})" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" points="${vals.map((v, i) => X(i) + ',' + Y(v[key])).join(' ')}"/>` : '';
   const si = ds.indexOf(S.sel), last = vals[vals.length - 1];
   const dot = (i, key, col) => `<circle cx="${X(i)}" cy="${Y(vals[i][key])}" r="6" fill="var(--${col})" stroke="var(--card)" stroke-width="3"/>`;
@@ -403,9 +428,10 @@ function trendHTML(ds) {
       ${endLab('P', '긍정', last.P >= last.N ? -gap : gap + 4)}${endLab('N', '부정', last.P >= last.N ? gap + 10 : -gap + 2)}
       <line id="xh" x1="0" x2="0" y1="${PT}" y2="${TH - PB}" stroke="var(--ink2)" stroke-width="1.5" style="display:none"/>
       <rect id="hit" x="${PL - 10}" y="0" width="${TW - PL - PR + 20}" height="${TH}" fill="transparent"/></svg>
+    ${ccStatsHTML(ds)}
     ${ds.length < 3 ? '<p class="hint">데이터가 쌓이면 흐름이 더 또렷하게 보여요. (지금 ' + ds.length + '일치)</p>' : ''}
-    <details><summary>표로 보기</summary><div class="tablewrap"><table><thead><tr><th>날짜</th><th>긍정</th><th>중립</th><th>부정</th><th>지수</th></tr></thead><tbody>
-      ${[...ds].reverse().map(d => { const a = agg(d); return `<tr><td>${d}</td><td>${f0(a.P)}</td><td>${f0(a.U)}</td><td>${f0(a.N)}</td><td>${sgn(a.net)}</td></tr>`; }).join('')}</tbody></table></div></details></div>`;
+    <details><summary>표로 보기</summary><div class="tablewrap"><table><thead><tr><th>날짜</th><th>긍정</th><th>중립</th><th>부정</th><th>지수</th>${S.cc === 'all' ? '' : '<th>검색어</th>'}</tr></thead><tbody>
+      ${[...ds].reverse().map(d => { const a = agg(d), n = S.cc === 'all' ? 0 : S.rows.filter(r => r.day === d && r.cc === S.cc).reduce((t, r) => t + (+r.pos_n) + (+r.neu_n) + (+r.neg_n), 0); return `<tr><td>${d}</td><td>${f0(a.P)}</td><td>${f0(a.U)}</td><td>${f0(a.N)}</td><td>${sgn(a.net)}</td>${S.cc === 'all' ? '' : '<td>' + n + '</td>'}</tr>`; }).join('')}</tbody></table></div></details></div>`;
 }
 
 function countryHTML(d) {
@@ -510,7 +536,7 @@ async function render() {
   const prev = ds[ds.indexOf(S.sel) - 1] || null, token = (S.tok = (S.tok || 0) + 1);
   app.innerHTML = `<div class="grid">
     <section class="s-mood"><span class="eb">TODAY</span><h2>오늘의 분위기</h2><p class="cap">${mdk(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p><div class="sec-tools">${segB()}</div>${kpiHTML(S.sel, prev, ds[ds.length - 1])}</section>
-    <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>하루하루는 어땠을까요?</h2><p class="cap">그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.</p><div class="sec-tools">${segR()}</div>${trendHTML(ds)}</section>
+    <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>${S.cc === 'all' ? '하루하루는 어땠을까요?' : CC_NAME[S.cc] + '의 하루하루'}</h2><p class="cap">${S.cc === 'all' ? '그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.' : '최근 ' + S.range + '일간 ' + CC_NAME[S.cc] + '의 긍정·부정 비율 변화예요. 그래프에서 날짜를 골라 보세요.'}</p><div class="sec-tools">${segR()}</div>${trendHTML(ds)}</section>
     <section class="s-country"><span class="eb">BY COUNTRY</span><h2>나라별로 살펴봐요</h2><p class="cap">${mdk(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 카드나 막대를 누르면 그 나라만 볼 수 있어요.</p>${railHTML()}${countryHTML(S.sel)}</section>
     <div id="termsSlot" class="s-terms"></div>
     ${pipelineHTML(S.sel)}</div>`;
