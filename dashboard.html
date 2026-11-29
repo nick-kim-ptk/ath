@@ -3,24 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>화제 분위기 대시보드</title>
+<title>All Earth 지구 분위기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 :root {
-  --bg:#ffffff; --card:#f4f4f5; --ink:#111112; --ink2:#55555a; --mute:#8b8b92; --line:#e7e7ea; --axis:#d5d5da; --chip:#ebebee;
-  --pos:#2f5cff; --neg:#f0412b; --neu:#cdcdd3; --on-fill:#ffffff; --on-neu:#111112;
-  --pos-t:#f4f4f5; --neg-t:#f4f4f5; --neu-t:#f4f4f5; --lime:#aeff1c;
-  --sel-bg:#111112; --sel-fg:#aeff1c; --face-neu-ink:#111112; --inset:#ffffff;
+  --bg:#FFFEFB; --card:#F2F2EC; --ink:#23262C; --ink2:#5D6169; --mute:#8A8E95; --line:rgba(35,38,44,.12); --axis:#d6d6ce; --chip:#E6E6DE;
+  --pos:#2f5cff; --neg:#f0412b; --neu:#cdcdd3; --on-fill:#ffffff; --on-neu:#23262C;
+  --pos-t:#F2F2EC; --neg-t:#F2F2EC; --neu-t:#F2F2EC; --lime:#DEFA5F;
+  --sel-bg:#DEFA5F; --sel-fg:#23262C; --btn-bg:#23262C; --btn-fg:#ffffff; --face-neu-ink:#23262C; --inset:#ffffff;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg:#0e0e10; --card:#1b1b1e; --ink:#f4f4f6; --ink2:#c4c4ca; --mute:#8b8b92; --line:#2a2a2e; --axis:#38383d; --chip:#2a2a2e;
-  --pos:#5b83ff; --neg:#f4573a; --neu:#6c6c75; --on-neu:#f4f4f6; --pos-t:#1b1b1e; --neg-t:#1b1b1e; --neu-t:#1b1b1e;
-  --sel-bg:#aeff1c; --sel-fg:#111112; --face-neu-ink:#f4f4f6; --inset:#0e0e10; color-scheme:dark; } }
+  --bg:#111214; --card:#1c1e22; --ink:#f4f4f1; --ink2:#c4c5c9; --mute:#8d9096; --line:rgba(255,255,255,.12); --axis:#3a3c42; --chip:#2a2c31;
+  --pos:#5b83ff; --neg:#f4573a; --neu:#6c6c75; --on-neu:#f4f4f1; --pos-t:#1c1e22; --neg-t:#1c1e22; --neu-t:#1c1e22;
+  --sel-bg:#DEFA5F; --sel-fg:#23262C; --btn-bg:#DEFA5F; --btn-fg:#23262C; --face-neu-ink:#f4f4f1; --inset:#141518; color-scheme:dark; } }
 :root[data-theme="dark"] {
-  --bg:#0e0e10; --card:#1b1b1e; --ink:#f4f4f6; --ink2:#c4c4ca; --mute:#8b8b92; --line:#2a2a2e; --axis:#38383d; --chip:#2a2a2e;
-  --pos:#5b83ff; --neg:#f4573a; --neu:#6c6c75; --on-neu:#f4f4f6; --pos-t:#1b1b1e; --neg-t:#1b1b1e; --neu-t:#1b1b1e;
-  --sel-bg:#aeff1c; --sel-fg:#111112; --face-neu-ink:#f4f4f6; --inset:#0e0e10; color-scheme:dark; }
+  --bg:#111214; --card:#1c1e22; --ink:#f4f4f1; --ink2:#c4c5c9; --mute:#8d9096; --line:rgba(255,255,255,.12); --axis:#3a3c42; --chip:#2a2c31;
+  --pos:#5b83ff; --neg:#f4573a; --neu:#6c6c75; --on-neu:#f4f4f1; --pos-t:#1c1e22; --neg-t:#1c1e22; --neu-t:#1c1e22;
+  --sel-bg:#DEFA5F; --sel-fg:#23262C; --btn-bg:#DEFA5F; --btn-fg:#23262C; --face-neu-ink:#f4f4f1; --inset:#141518; color-scheme:dark; }
 
 * { box-sizing:border-box; }
 body { background:var(--bg); color:var(--ink); font:500 15px/1.55 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif; padding-inline:16px; padding-block:18px 64px; -webkit-font-smoothing:antialiased; word-break:keep-all; overflow-wrap:break-word; }
@@ -107,7 +108,7 @@ th:first-child,td:first-child { text-align:left; } th { color:var(--mute); font-
 
 .empty { text-align:center; padding:26px 8px; color:var(--ink2); display:flex; flex-direction:column; gap:12px; align-items:center; }
 .empty b { color:var(--ink); font-size:19px; font-weight:900; }
-.btn { height:46px; padding:0 26px; border-radius:999px; background:var(--sel-bg); color:var(--sel-fg); font-weight:800; font-size:15px; }
+.btn { height:46px; padding:0 26px; border-radius:999px; background:var(--btn-bg); color:var(--btn-fg); font-weight:800; font-size:15px; }
 .note { font-size:13px; color:var(--mute); line-height:1.7; }
 #tip { position:fixed; z-index:20; pointer-events:none; background:var(--ink); color:var(--bg); border-radius:14px; padding:10px 12px; font-size:13px; line-height:1.55; display:none; max-width:250px; box-shadow:0 8px 24px rgba(0,0,0,.22); }
 #tip b { font-weight:900; }
@@ -136,18 +137,85 @@ th:first-child,td:first-child { text-align:left; } th { color:var(--mute); font-
 .steps .en { font:800 11px "Plus Jakarta Sans",sans-serif; letter-spacing:.12em; color:var(--mute); }
 @media (max-width:480px) { .fr { grid-template-columns:84px minmax(0,1fr) 52px; } }
 [hidden] { display:none !important; }
+
+/* ===== All Earth 공식 페이지 무드 ===== */
+body { margin:0; padding:0; font-family:"Pretendard Variable",Pretendard,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif; letter-spacing:-.01em; }
+.num,.cc,.rk,.fr .v,.steps .no,.steps .en,.flow,.kpis b,.eb { font-family:Poppins,"Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif; }
+svg text { font-family:"Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif; }
+.wrap { --g:clamp(16px,4.2vw,64px); max-width:1440px; padding:28px var(--g) 24px; }
+.hero { --g:clamp(16px,4.2vw,64px); background:#23262C; color:#fff; padding:calc(36px + env(safe-area-inset-top,0px)) 0 44px; border-radius:0 0 28px 28px; display:block; }
+.hero-in { max-width:1440px; padding-inline:var(--g); margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+.hero .brand { gap:12px; margin-bottom:18px; }
+.logo { background:none; padding:0; border-radius:0; color:#fff; display:inline-flex; align-items:center; }
+.logo svg { height:26px; width:auto; display:block; }
+.tag { font:600 11px/1 Poppins,sans-serif; letter-spacing:.14em; color:rgba(255,255,255,.62); padding:7px 10px; border:1px solid rgba(255,255,255,.22); border-radius:999px; }
+.hero .badge { background:rgba(255,255,255,.12); color:#fff; margin-left:auto; }
+.hero .badge.demo { background:#DEFA5F; color:#23262C; }
+.eyebrow { font:600 12px/1 Poppins,sans-serif; letter-spacing:.16em; color:rgba(255,255,255,.55); }
+.hero h1 { color:#fff; font-weight:800; letter-spacing:-.045em; line-height:1.15; }
+.hero h1 em { font-style:normal; color:#DEFA5F; }
+.hero .sub { color:rgba(255,255,255,.72); max-width:34em; }
+.eb { font-weight:600; font-size:11px; letter-spacing:.16em; color:var(--mute); margin-bottom:-6px; }
+section > h2 { font-weight:800; font-size:23px; letter-spacing:-.04em; }
+.card { border-radius:20px; } .mood { border-radius:20px; } .tile { border-radius:16px; }
+.list li,.kpis div,.steps li,.funnel { border-radius:14px; border:1px solid var(--line); }
+#tip { border-radius:12px; }
+.seg button[aria-pressed="true"] { background:var(--sel-bg); color:var(--sel-fg); }
+.seg.sm button[aria-pressed="true"] { background:var(--sel-bg); color:var(--sel-fg); }
+section.dark { --card:#1d1f23; --inset:#26282d; --ink:#ffffff; --ink2:#c8c9cd; --mute:#8d9096; --line:rgba(255,255,255,.12); --axis:#3a3c42;
+  --btn-bg:#DEFA5F; --btn-fg:#23262C; --sel-bg:#DEFA5F; --sel-fg:#23262C;
+  background:#111214; color:#fff; border-radius:24px; padding:30px 18px 22px; }
+section.dark .card { border:1px solid rgba(255,255,255,.08); }
+section.dark .fr .bar2 { background:#DEFA5F; }
+.foot { display:flex; flex-direction:column; align-items:center; gap:10px; padding:36px 0 8px; color:var(--mute); font-size:13px; text-align:center; }
+.foot .logo { color:var(--ink); } .foot .logo svg { height:20px; }
+.foot a:not(.logo) { color:var(--ink); font-weight:700; text-decoration:none; border-bottom:1px solid var(--line); }
+
+/* ===== 반응형 (최대 1440px) ===== */
+.grid { display:flex; flex-direction:column; gap:26px; }
+@media (min-width:700px) { .two { display:grid; grid-template-columns:1fr 1fr; gap:26px; } }
+@media (min-width:1024px) {
+  .hero h1 { font-size:clamp(44px,4.6vw,64px); }
+  .hero { padding-bottom:60px; border-radius:0 0 36px 36px; }
+  .hero .sub { font-size:17px; }
+  .wrap { padding-top:40px; }
+  .grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:44px 28px; align-items:start; }
+  .grid > .s-mood { grid-column:span 5; } .grid > .s-trend { grid-column:span 7; }
+  .grid > .s-country { grid-column:span 5; } .grid > #termsSlot { grid-column:span 7; }
+  .grid > .dark { grid-column:1 / -1; }
+  section.dark { padding:40px 36px 32px; border-radius:32px; }
+  .steps { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  section > h2 { font-size:26px; }
+}
+@media (min-width:1280px) { .card { padding:26px; } .row { grid-template-columns:88px minmax(0,1fr) 52px; } }
+
+/* ===== 균형 배치 (PC) ===== */
+@media (min-width:1024px) {
+  .hero { padding-top:calc(52px + env(safe-area-inset-top,0px)); padding-bottom:68px; }
+  .hero .brand { margin-bottom:30px; }
+  .wrap { padding-top:48px; }
+  .grid { gap:56px 32px; align-items:stretch; }
+  .grid > .s-mood, .grid > .s-trend { grid-column:span 6; }
+  .grid > .s-country, .grid > #termsSlot.s-terms { grid-column:1 / -1; }
+  .s-mood .mood { flex:1; justify-content:space-between; }
+  .s-trend .card { flex:1; justify-content:space-between; }
+  .s-country .rows { display:block; column-count:2; column-gap:56px; }
+  .s-country .row { break-inside:avoid; margin-bottom:14px; }
+  .s-terms .two { gap:40px; }
+}
 </style>
 </head>
 <body>
 
 
-<div class="wrap">
-  <header>
-    <div class="brand"><span class="logo">ath ✦</span><span class="badge" id="badge"></span></div>
-    <h1>오늘 지구는<br>어떤 기분일까요?</h1>
-    <p class="sub">매일 자정, 19개국 사람들이 가장 많이 찾은 검색어를 모아서 분위기를 읽어요.</p>
-  </header>
+<header class="hero"><div class="hero-in">
+  <div class="brand"><a class="logo" href="https://yeocw2310-cloud.github.io/ath-mkt/" aria-label="All Earth"><svg viewBox="0 0 166 60" fill="currentColor" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="All Earth"><path d="M8.22 39.8L8.37 39.65L8.39 39.43L7 35.33L5.91 30.95L5.21 26.67L4.97 24.43L4.81 21.58L4.68 21.36L4.42 21.31L4.24 21.43L3.42 22.71L2.14 25.15L1.28 27.35L0.54 30.02L0.16 32.35L0 34.71L0.11 37.47L0.46 39.81L1.15 42.51L1.27 42.66L1.48 42.71Z"/><path d="M3.41 47.51L4.95 49.79L6.74 51.88L8.76 53.76L10.98 55.38L13.37 56.75L15.9 57.83L17.4 58.31L18.92 58.7L20.41 58.97L20.7 58.83L20.76 58.65L20.69 58.45L18.97 56.64L17.48 54.94L15.76 52.77L14.44 50.94L12.3 47.57L10.08 43.51L9.81 43.48L3.13 46.39L2.99 46.56L2.98 46.74Z"/><path d="M12.04 37.79L12.22 37.96L12.46 37.95L21.08 34.2L21.27 33.94L12.8 14.16L12.55 13.99L12.36 14.03L11 14.84L8.97 16.32L8.89 16.54L8.8 18.62L8.79 20.88L8.89 23.29L9.13 25.85L9.5 28.4L9.92 30.61L10.57 33.27L11.31 35.74Z"/><path d="M14.03 41.65L13.87 41.82L13.88 42.06L14.87 44L16.4 46.64L18.09 49.18L19.63 51.24L21.17 53.09L22.9 54.99L24.85 56.9L26.65 58.5L27.32 59L29.44 58.62L31.46 58.01L31.55 57.86L31.53 57.66L23.02 37.95L22.86 37.87L22.67 37.88Z"/><path d="M44.79 23.07L43.75 21.41L42.56 19.83L41.26 18.36L39.54 16.74L37.99 15.52L36.02 14.24L34.27 13.32L32.47 12.55L30.6 11.93L28.31 11.39L26.37 11.12L24.41 11L22.44 11.05L20.11 11.32L17.42 11.92L16.65 12.16L16.47 12.33L16.47 12.58L24.91 32.19L25.09 32.36L25.33 32.36L44.85 23.87L44.98 23.74L45.03 23.55Z"/><path d="M35.99 56.02L37.64 54.97L39.21 53.78L40.68 52.46L42.29 50.74L43.72 48.86L44.77 47.2L45.69 45.44L46.46 43.63L47.07 41.76L47.61 39.46L47.88 37.5L48 35.53L47.95 33.55L47.68 31.21L47.19 28.89L46.85 27.73L46.67 27.55L46.43 27.55L26.92 36.04L26.75 36.22L26.75 36.46L35.2 56.08L35.33 56.22L35.52 56.25Z"/><path d="M148.995 14.08C154.115 14.08 158.221 15.7867 161.315 19.2C164.408 22.56 165.955 27.2 165.955 33.12V59.2H152.355V34.96C152.355 31.9733 151.581 29.6533 150.035 28C148.488 26.3467 146.408 25.52 143.795 25.52C141.181 25.52 139.101 26.3467 137.555 28C136.008 29.6533 135.235 31.9733 135.235 34.96V59.2H121.555V0H135.235V20.56C136.621 18.5867 138.515 17.0133 140.915 15.84C143.315 14.6667 146.008 14.08 148.995 14.08Z"/><path d="M115.535 46.92V58.52H108.575C103.615 58.52 99.7483 57.32 96.975 54.92C94.2017 52.4667 92.815 48.4933 92.815 43V25.24H87.375V13.88H92.815V3H106.495V13.88H115.455V25.24H106.495V43.16C106.495 44.4933 106.815 45.4533 107.455 46.04C108.095 46.6267 109.162 46.92 110.655 46.92H115.535Z"/><path d="M69.7191 21.92C71.3191 19.4667 73.3191 17.5467 75.7191 16.16C78.1191 14.72 80.7857 14 83.7191 14V28.48H79.9591C76.5457 28.48 73.9857 29.2267 72.2791 30.72C70.5724 32.16 69.7191 34.72 69.7191 38.4V59.12H56.0391V14.48H69.7191V21.92Z"/></svg></a><span class="tag">EARTH MOOD</span><span class="badge" id="badge"></span></div>
+  <p class="eyebrow">ALL EARTH PRESENTS</p>
+  <h1>오늘 지구는<br><em>어떤 기분일까요?</em></h1>
+  <p class="sub">매일 자정, 19개국 사람들이 가장 많이 찾은 검색어를 모아서 분위기를 읽어요.</p>
+</div></header>
 
+<div class="wrap">
   <div class="filters" role="group" aria-label="보기 설정">
     <div class="seg" id="segRange"><button data-r="7">7일</button><button data-r="14">14일</button><button data-r="30">30일</button></div>
     <span class="sep"></span>
@@ -160,6 +228,7 @@ th:first-child,td:first-child { text-align:left; } th { color:var(--mute); font-
   <p class="note">· 화제로 뽑힌 것만이 아니라 그날 인기 검색어 전체(나라당 최대 25개)를 살펴봐요. 사건·사고 소식도 포함돼요.<br>
   · 분위기 지수 = 긍정 비율 − 부정 비율(%p). 분류는 관련 뉴스 제목을 바탕으로 자동으로 이뤄져서 오차가 있을 수 있어요.<br>
   · '검색량' 기준은 많이 검색된 항목이 더 크게 반영돼요.</p>
+  <footer class="foot"><a class="logo" href="https://yeocw2310-cloud.github.io/ath-mkt/" aria-label="All Earth"><svg viewBox="0 0 166 60" fill="currentColor" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="All Earth"><path d="M8.22 39.8L8.37 39.65L8.39 39.43L7 35.33L5.91 30.95L5.21 26.67L4.97 24.43L4.81 21.58L4.68 21.36L4.42 21.31L4.24 21.43L3.42 22.71L2.14 25.15L1.28 27.35L0.54 30.02L0.16 32.35L0 34.71L0.11 37.47L0.46 39.81L1.15 42.51L1.27 42.66L1.48 42.71Z"/><path d="M3.41 47.51L4.95 49.79L6.74 51.88L8.76 53.76L10.98 55.38L13.37 56.75L15.9 57.83L17.4 58.31L18.92 58.7L20.41 58.97L20.7 58.83L20.76 58.65L20.69 58.45L18.97 56.64L17.48 54.94L15.76 52.77L14.44 50.94L12.3 47.57L10.08 43.51L9.81 43.48L3.13 46.39L2.99 46.56L2.98 46.74Z"/><path d="M12.04 37.79L12.22 37.96L12.46 37.95L21.08 34.2L21.27 33.94L12.8 14.16L12.55 13.99L12.36 14.03L11 14.84L8.97 16.32L8.89 16.54L8.8 18.62L8.79 20.88L8.89 23.29L9.13 25.85L9.5 28.4L9.92 30.61L10.57 33.27L11.31 35.74Z"/><path d="M14.03 41.65L13.87 41.82L13.88 42.06L14.87 44L16.4 46.64L18.09 49.18L19.63 51.24L21.17 53.09L22.9 54.99L24.85 56.9L26.65 58.5L27.32 59L29.44 58.62L31.46 58.01L31.55 57.86L31.53 57.66L23.02 37.95L22.86 37.87L22.67 37.88Z"/><path d="M44.79 23.07L43.75 21.41L42.56 19.83L41.26 18.36L39.54 16.74L37.99 15.52L36.02 14.24L34.27 13.32L32.47 12.55L30.6 11.93L28.31 11.39L26.37 11.12L24.41 11L22.44 11.05L20.11 11.32L17.42 11.92L16.65 12.16L16.47 12.33L16.47 12.58L24.91 32.19L25.09 32.36L25.33 32.36L44.85 23.87L44.98 23.74L45.03 23.55Z"/><path d="M35.99 56.02L37.64 54.97L39.21 53.78L40.68 52.46L42.29 50.74L43.72 48.86L44.77 47.2L45.69 45.44L46.46 43.63L47.07 41.76L47.61 39.46L47.88 37.5L48 35.53L47.95 33.55L47.68 31.21L47.19 28.89L46.85 27.73L46.67 27.55L46.43 27.55L26.92 36.04L26.75 36.22L26.75 36.46L35.2 56.08L35.33 56.22L35.52 56.25Z"/><path d="M148.995 14.08C154.115 14.08 158.221 15.7867 161.315 19.2C164.408 22.56 165.955 27.2 165.955 33.12V59.2H152.355V34.96C152.355 31.9733 151.581 29.6533 150.035 28C148.488 26.3467 146.408 25.52 143.795 25.52C141.181 25.52 139.101 26.3467 137.555 28C136.008 29.6533 135.235 31.9733 135.235 34.96V59.2H121.555V0H135.235V20.56C136.621 18.5867 138.515 17.0133 140.915 15.84C143.315 14.6667 146.008 14.08 148.995 14.08Z"/><path d="M115.535 46.92V58.52H108.575C103.615 58.52 99.7483 57.32 96.975 54.92C94.2017 52.4667 92.815 48.4933 92.815 43V25.24H87.375V13.88H92.815V3H106.495V13.88H115.455V25.24H106.495V43.16C106.495 44.4933 106.815 45.4533 107.455 46.04C108.095 46.6267 109.162 46.92 110.655 46.92H115.535Z"/><path d="M69.7191 21.92C71.3191 19.4667 73.3191 17.5467 75.7191 16.16C78.1191 14.72 80.7857 14 83.7191 14V28.48H79.9591C76.5457 28.48 73.9857 29.2267 72.2791 30.72C70.5724 32.16 69.7191 34.72 69.7191 38.4V59.12H56.0391V14.48H69.7191V21.92Z"/></svg></a><p>세상 모든 곳의 지금 · <a href="https://yeocw2310-cloud.github.io/ath-mkt/">All Earth 소개 ↗</a></p></footer>
 </div>
 <div id="tip" role="tooltip"></div>
 
@@ -243,7 +312,7 @@ const kindOf = net => net >= 10 ? 'p' : net <= -10 ? 'n' : 'u';
 function faceSVG(k) {
   const bg = { p:'var(--pos)', u:'var(--neu)', n:'var(--neg)' }[k], ink = k === 'u' ? 'var(--face-neu-ink)' : '#ffffff';
   const eyes = `<circle cx="35" cy="43" r="4.8" fill="${ink}"/><circle cx="65" cy="43" r="4.8" fill="${ink}"/>`;
-  const m = { p:`<path d="M33 59 Q50 80 67 59" fill="none" stroke="${ink}" stroke-width="4.8" stroke-linecap="round"/><circle cx="23" cy="58" r="6" fill="#aeff1c"/><circle cx="77" cy="58" r="6" fill="#aeff1c"/>`,
+  const m = { p:`<path d="M33 59 Q50 80 67 59" fill="none" stroke="${ink}" stroke-width="4.8" stroke-linecap="round"/><circle cx="23" cy="58" r="6" fill="#DEFA5F"/><circle cx="77" cy="58" r="6" fill="#DEFA5F"/>`,
     u:`<path d="M38 67 H62" fill="none" stroke="${ink}" stroke-width="4.8" stroke-linecap="round"/>`,
     n:`<path d="M27 37 L42 31 M73 37 L58 31" fill="none" stroke="${ink}" stroke-width="4.2" stroke-linecap="round"/><path d="M36 72 Q50 56 64 72" fill="none" stroke="${ink}" stroke-width="4.8" stroke-linecap="round"/>` }[k];
   return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${bg}"/>${eyes}${m}</svg>`;
@@ -296,7 +365,7 @@ function termsHTML(d, v) {
   const f = v.filter(x => S.cc === 'all' || x.cc === S.cc);
   const col = (s, title, col) => { const it = f.filter(x => x.sentiment === s).slice(0, 6);
     return `<div><div class="sec-h"><i class="sw" style="background:var(--${col})"></i>${title}</div><ul class="list">${it.map((x, i) => { const ko = x.term_ko && x.term_ko.trim(), main = ko || x.term, orig = ko && ko.toLowerCase() !== String(x.term).toLowerCase() ? x.term : '', sum = x.summary_ko || ''; return `<li><span class="rk num">${i + 1}</span><span class="t" title="${esc(main)}"><span class="cc">${x.cc}</span>${esc(main)}</span><span class="tr num">${fmtT(+x.traffic)}</span>${sum ? `<span class="hl2">${esc(sum)}</span>` : (x.headline && !ko ? `<span class="hl">${esc(x.headline)}</span>` : '')}${orig ? `<span class="orig">원문 · ${esc(orig)}</span>` : ''}</li>`; }).join('') || '<li><span class="hint" style="grid-column:1/4">해당하는 검색어가 없어요.</span></li>'}</ul></div>`; };
-  return `<section><h2>${md(d)}에 많이 찾은 소식</h2><p class="cap">검색량이 큰 순서로, 한국어로 정리해서 보여줘요. 원문 검색어는 아래에 작게 표시돼요.</p><div class="card two">${col('positive', '반가운 소식 · 긍정', 'pos')}${col('negative', '걱정되는 소식 · 부정', 'neg')}</div></section>`;
+  return `<section><span class="eb">WHAT'S TRENDING</span><h2>${md(d)}에 많이 찾은 소식</h2><p class="cap">검색량이 큰 순서로, 한국어로 정리해서 보여줘요. 원문 검색어는 아래에 작게 표시돼요.</p><div class="card two">${col('positive', '반가운 소식 · 긍정', 'pos')}${col('negative', '걱정되는 소식 · 부정', 'neg')}</div></section>`;
 }
 
 function pipelineHTML(d) {
@@ -306,7 +375,7 @@ function pipelineHTML(d) {
   const shared = Object.values(byKw).filter(x => x.size >= 2).length, max = Math.max(total, 1);
   const frow = (name, sub, n, op) => `<div class="fr"><span>${name}<small>${sub}</small></span><div class="bar2" style="width:${Math.max(3, n / max * 100)}%;opacity:${op}"></div><span class="v">${n.toLocaleString()}</span></div>`;
   const step = (n, en, t, p, em) => `<li><span class="no">${n}</span><span class="en">${en}</span><h3>${t}</h3><p>${p}</p><em>${em}</em></li>`;
-  return `<section><h2>데이터는 이렇게 모여요</h2><p class="cap">사람이 고르지 않고, 매일 같은 순서로 자동으로 쌓여요.${S.mode === 'demo' ? ' (지금 숫자는 샘플이에요)' : ''}</p>
+  return `<section class="dark"><span class="eb">HOW IT WORKS</span><h2>데이터는 이렇게 모여요</h2><p class="cap">사람이 고르지 않고, 매일 같은 순서로 자동으로 쌓여요.${S.mode === 'demo' ? ' (지금 숫자는 샘플이에요)' : ''}</p>
     <div class="card"><div class="kpis"><div><b class="num">${nCc}</b><small>대상 국가</small></div><div><b class="num">${nDays}</b><small>쌓인 날짜</small></div><div><b class="num">${md(last)}</b><small>최근 수집일</small></div></div>
     ${topics ? `<div class="funnel"><div class="sec-h" style="margin:0">${md(d)} 처리량</div>
       ${frow('분석한 검색어', '전체 인기 검색어', total, 1)}${frow('오늘의 화제', '앱에 노출 중', topics, .6)}${frow('공통 화제', '2개국 이상 동시', shared, .35)}</div>` : ''}
@@ -321,7 +390,7 @@ function pipelineHTML(d) {
 
 async function render() {
   const app = $('#app');
-  { const w = Math.round($('.wrap').clientWidth - 46); TW = Math.max(300, Math.min(680, w)); PR = TW < 480 ? 66 : 76; }
+  { const wr = $('.wrap'), inner = wr.clientWidth - 2 * parseFloat(getComputedStyle(wr).paddingLeft), col = inner >= 980 ? (inner - 28) * 7 / 12 : inner; TW = Math.max(300, Math.min(900, Math.round(col - 52))); PR = TW < 480 ? 66 : 80; }
   $('#badge').textContent = S.mode === 'demo' ? '샘플 데이터 · 미리보기' : S.mode === 'live' ? '실제 데이터' : '';
   $('#badge').className = 'badge' + (S.mode === 'demo' ? ' demo' : '');
   $('#badge').hidden = S.mode === 'loading' || S.mode === 'empty';
@@ -332,11 +401,11 @@ async function render() {
   const ds = days(); if (!ds.length) { app.innerHTML = '<div class="card"><p class="hint">선택한 조건의 데이터가 없어요.</p></div>'; return; }
   if (!S.sel || !ds.includes(S.sel)) S.sel = ds[ds.length - 1];
   const prev = ds[ds.indexOf(S.sel) - 1] || null, token = (S.tok = (S.tok || 0) + 1);
-  app.innerHTML = `<div style="display:flex;flex-direction:column;gap:26px">
-    <section>${kpiHTML(S.sel, prev, ds[ds.length - 1])}</section>
-    <section><h2>하루하루는 어땠을까요?</h2><p class="cap">그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.</p>${trendHTML(ds)}</section>
-    <section><h2>나라별로 보면</h2><p class="cap">${md(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 나라를 누르면 그 나라만 봐요.</p>${countryHTML(S.sel)}</section>
-    <div id="termsSlot"></div>
+  app.innerHTML = `<div class="grid">
+    <section class="s-mood"><span class="eb">TODAY</span><h2>오늘의 분위기</h2><p class="cap">${md(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p>${kpiHTML(S.sel, prev, ds[ds.length - 1])}</section>
+    <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>하루하루는 어땠을까요?</h2><p class="cap">그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.</p>${trendHTML(ds)}</section>
+    <section class="s-country"><span class="eb">BY COUNTRY</span><h2>나라별로 보면</h2><p class="cap">${md(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 나라를 누르면 그 나라만 봐요.</p>${countryHTML(S.sel)}</section>
+    <div id="termsSlot" class="s-terms"></div>
     ${pipelineHTML(S.sel)}</div>`;
   document.querySelectorAll('.cc-note').forEach(e => e.remove());
   bindTrend(ds); bindRows();
