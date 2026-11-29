@@ -282,6 +282,13 @@ section.dark .card { background:transparent !important; border:0 !important; pad
 .row.is-sel .nm { font-weight:900; }
 .row.is-sel { background:color-mix(in srgb, var(--sel-bg) 22%, transparent); border-radius:12px; outline:2px solid var(--sel-bg); outline-offset:3px; }
 .row { cursor:pointer; }
+
+/* 나라 선택 시: 분위기와 하루하루를 위아래로 */
+@media (min-width:1024px) {
+  .grid.cc-mode > .s-mood, .grid.cc-mode > .s-trend { grid-column:1 / -1; }
+  .grid.cc-mode .cc-stats { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .grid.cc-mode .cc-stats > div, .grid.cc-mode .cc-stats > div:nth-child(-n+2), .grid.cc-mode .cc-stats > div:nth-child(n+3) { grid-column:span 1; }
+}
 </style>
 </head>
 <body>
@@ -460,7 +467,7 @@ function termsHTML(d, v, cc = 'all') {
   const f = v.filter(x => cc === 'all' || x.cc === cc);
   const col = (s, title, col) => { const it = f.filter(x => x.sentiment === s).slice(0, 6);
     return `<div><div class="sec-h"><i class="sw" style="background:var(--${col})"></i>${title}</div><ul class="list">${it.map((x, i) => { const ko = x.term_ko && x.term_ko.trim(), main = ko || x.term, orig = ko && ko.toLowerCase() !== String(x.term).toLowerCase() ? x.term : '', sum = x.summary_ko || ''; return `<li><span class="rk num">${i + 1}</span><span class="t" title="${esc(main)}"><span class="cc">${esc(CC_NAME[x.cc] || x.cc)}</span><a class="tl" href="${newsUrl(x.cc, x.term)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(main)} 관련 뉴스 새 창으로 보기">${esc(main)}<span class="ext" aria-hidden="true">↗</span></a></span><span class="tr num">${fmtT(+x.traffic)}</span>${sum ? `<span class="hl2">${esc(sum)}</span>` : (x.headline && !ko ? `<span class="hl">${esc(x.headline)}</span>` : '')}${orig ? `<span class="orig">원문 · ${esc(orig)}</span>` : ''}</li>`; }).join('') || '<li><span class="hint" style="grid-column:1/4">해당하는 검색어가 없어요.</span></li>'}</ul></div>`; };
-  return `<section><span class="eb">WHAT'S TRENDING</span><h2>${cc === 'all' ? '' : CC_NAME[cc] + '에서 '}${mdk(d)}에 많이 찾은 소식</h2><p class="cap">검색량이 큰 순서로, 한국어로 정리해서 보여줘요. 원문 검색어는 아래에 작게 표시돼요.</p><div class="card two">${col('positive', '반가운 소식 · 긍정', 'pos')}${col('negative', '걱정되는 소식 · 부정', 'neg')}</div></section>`;
+  return `<section><span class="eb">WHAT'S TRENDING</span><h2>${cc === 'all' ? '' : CC_NAME[cc] + '에서 '}${mdk(d)}에 많이 찾은 소식</h2><p class="cap">검색량이 큰 순서로, 한국어로 정리해서 보여줘요. 원문 검색어는 아래에 작게 표시돼요.</p><div class="card two">${col('positive', '반가운 소식', 'pos')}${col('negative', '걱정되는 소식', 'neg')}</div></section>`;
 }
 
 function pipelineHTML(d) {
@@ -539,7 +546,7 @@ $('#app').addEventListener('click', e => {
 
 async function render() {
   const app = $('#app');
-  { const wr = $('.wrap'), inner = wr.clientWidth - 2 * parseFloat(getComputedStyle(wr).paddingLeft), col = inner >= 980 ? (inner - 28) * 7 / 12 : inner; TW = Math.max(300, Math.min(900, Math.round(col - 52))); PR = TW < 480 ? 66 : 80; }
+  { const wr = $('.wrap'), inner = wr.clientWidth - 2 * parseFloat(getComputedStyle(wr).paddingLeft), stacked = S.cc !== 'all', col = inner >= 980 && !stacked ? (inner - 28) * 7 / 12 : inner; TW = Math.max(300, Math.min(stacked ? 1280 : 900, Math.round(col - 52))); PR = TW < 480 ? 66 : 80; }
   $('#badge').textContent = S.mode === 'demo' ? '샘플 데이터 · 미리보기' : S.mode === 'live' ? mdk(S.rows.map(r => r.day).sort().pop()) + ' 기준 데이터' : '';
   $('#badge').className = 'badge' + (S.mode === 'demo' ? ' demo' : '');
   $('#badge').hidden = S.mode === 'loading' || S.mode === 'empty';
@@ -551,13 +558,12 @@ async function render() {
   { const have = [...new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc))]; if (S.cc !== 'all' && !have.includes(S.cc)) S.cc = 'all'; }
   const cc = S.cc, isAll = cc === 'all', nm = isAll ? '세계' : (CC_NAME[cc] || cc);
   { const h1 = $('.hero h1'), sub = $('.hero .sub'); if (h1) h1.innerHTML = `오늘, ${nm}${josa(nm)}<br><em>어떤 분위기일까요?</em>`; if (sub) sub.textContent = isAll ? '매일 자정, 세계 여러 나라의 인기 검색어를 모아 그날의 분위기를 살펴봅니다.' : `매일 자정, ${nm}의 인기 검색어를 모아 그날의 분위기를 살펴봅니다.`; document.title = isAll ? '세상 모든 곳의 지금을 만나다 - All Earth 데이터 분석' : `${nm}의 분위기 - All Earth 데이터 분석`; }
-  const rk = isAll ? 0 : (() => { const l = [...new Set(S.rows.filter(r => r.day === S.sel).map(r => r.cc))].map(c => ({ c, n: agg(S.sel, c).net, t: agg(S.sel, c).tot })).filter(x => x.t).sort((a, b) => b.n - a.n); return { r: l.findIndex(x => x.c === cc) + 1, n: l.length }; })();
-  const cmpCap = isAll ? `${mdk(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 막대를 누르면 그 나라를 자세히 볼 수 있어요.` : `${mdk(S.sel)} 기준 · ${nm}${josa(nm)} ${rk.n}개국 중 분위기 지수 ${rk.r}위예요. 강조된 막대가 ${nm}이에요.`;
-  app.innerHTML = `<div class="grid">
+  const cmpCap = `${mdk(S.sel)} 기준 · 왼쪽부터 긍정, 중립, 부정 · 오른쪽 숫자는 ${S.sort === 'neg' ? '부정' : '긍정'} 비율 · 막대를 누르면 그 나라를 자세히 볼 수 있어요.`;
+  app.innerHTML = `<div class="grid${isAll ? '' : ' cc-mode'}">
     <div class="part-h scope"><span class="part-tag">SELECT</span><h2>${isAll ? '세계 전체를 보고 있어요' : nm + '의 분위기를 보고 있어요'}</h2><p class="cap">나라 카드를 누르면 아래 내용이 모두 그 나라로 바뀌어요.</p>${railHTML()}</div>
     <section class="s-mood"><span class="eb">TODAY</span><h2>${isAll ? '오늘의 분위기' : nm + '의 분위기'}</h2><p class="cap">${mdk(S.sel)} 기준 · 날짜를 바꾸면 함께 바뀌어요</p><div class="sec-tools">${segB()}</div>${kpiHTML(S.sel, prev, ds[ds.length - 1], cc)}</section>
     <section class="s-trend"><span class="eb">DAILY MOOD</span><h2>${isAll ? '하루하루는 어땠을까요?' : nm + '의 하루하루'}</h2><p class="cap">${isAll ? '그래프를 누르거나 손가락으로 움직여 날짜를 골라 보세요.' : '최근 ' + S.range + '일간 ' + nm + '의 긍정·부정 비율 변화예요. 그래프에서 날짜를 골라 보세요.'}</p><div class="sec-tools">${segR()}</div>${trendHTML(ds, cc, 'w')}</section>
-    <section class="s-country"><span class="eb">COMPARE</span><h2>나라별 분위기 비교</h2><p class="cap">${cmpCap}</p>${countryHTML(S.sel)}</section>
+    ${isAll ? `<section class="s-country"><span class="eb">COMPARE</span><h2>나라별 분위기 비교</h2><p class="cap">${cmpCap}</p>${countryHTML(S.sel)}</section>` : ''}
     <div id="termsSlot" class="s-terms"></div>
     ${pipelineHTML(S.sel)}</div>`;
   document.querySelectorAll('.cc-note').forEach(e => e.remove());
