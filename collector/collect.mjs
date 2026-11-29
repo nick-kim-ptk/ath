@@ -1,5 +1,5 @@
 // 지구 근황 · 매일 자정(KST) 수집기
-//  1) 구글 트렌드 "급상승 검색어" RSS (19개국)  2) Claude가 화제로 정리  3) Supabase에 저장
+//  1) 구글 트렌드 "급상승 검색어" RSS (31개국)  1-2) 나라별 구글 뉴스 헤드라인(제목·링크·출처만)  2) Claude가 화제로 정리  3) Supabase에 저장
 // 키는 코드에 쓰지 않고 GitHub Secrets에서만 읽어요: ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY
 // DRY_RUN=1 이면 Supabase에는 쓰지 않고 결과만 보여줘요(처음 시험할 때 쓰세요).
 import { appendFileSync } from 'node:fs';
@@ -20,7 +20,45 @@ const COUNTRIES = {
   UK: ['GB', '영국', 'london'], IT: ['IT', '이탈리아', 'rome'], BR: ['BR', '브라질', 'saopaulo'], AU: ['AU', '호주', 'sydney'],
   TH: ['TH', '태국', 'bangkok'], DE: ['DE', '독일', 'berlin'], ES: ['ES', '스페인', 'madrid'], TR: ['TR', '튀르키예', 'istanbul'],
   CA: ['CA', '캐나다', 'toronto'], MX: ['MX', '멕시코', 'mexicocity'], IN: ['IN', '인도', 'mumbai'], ID: ['ID', '인도네시아', 'jakarta'],
-  VN: ['VN', '베트남', 'hochiminh'], SG: ['SG', '싱가포르', 'singapore'], TW: ['TW', '대만', 'taipei']
+  VN: ['VN', '베트남', 'hochiminh'], SG: ['SG', '싱가포르', 'singapore'], TW: ['TW', '대만', 'taipei'],
+  /* 12개국 추가 (앱에 나라가 등록돼 있지 않으면 화제 저장은 건너뛰고 감정 통계만 저장해요) */
+  PH: ['PH', '필리핀', 'manila'], MY: ['MY', '말레이시아', 'kualalumpur'], HK: ['HK', '홍콩', 'hongkong'], SA: ['SA', '사우디아라비아', 'riyadh'],
+  PL: ['PL', '폴란드', 'warsaw'], NL: ['NL', '네덜란드', 'amsterdam'], AR: ['AR', '아르헨티나', 'buenosaires'], CO: ['CO', '콜롬비아', 'bogota'],
+  EG: ['EG', '이집트', 'cairo'], ZA: ['ZA', '남아프리카공화국', 'johannesburg'], NG: ['NG', '나이지리아', 'lagos'], PK: ['PK', '파키스탄', 'karachi']
+};
+/* 나라별 구글 뉴스 주소 설정 [hl, gl, ceid] */
+const GN = {
+  KR: ['ko','KR','KR:ko'],
+  JP: ['ja','JP','JP:ja'],
+  US: ['en-US','US','US:en'],
+  UK: ['en-GB','GB','GB:en'],
+  FR: ['fr','FR','FR:fr'],
+  IT: ['it','IT','IT:it'],
+  BR: ['pt-BR','BR','BR:pt-419'],
+  AU: ['en-AU','AU','AU:en'],
+  TH: ['th','TH','TH:th'],
+  DE: ['de','DE','DE:de'],
+  ES: ['es','ES','ES:es'],
+  TR: ['tr','TR','TR:tr'],
+  CA: ['en-CA','CA','CA:en'],
+  MX: ['es-419','MX','MX:es-419'],
+  IN: ['en-IN','IN','IN:en'],
+  ID: ['id','ID','ID:id'],
+  VN: ['vi','VN','VN:vi'],
+  SG: ['en-SG','SG','SG:en'],
+  TW: ['zh-TW','TW','TW:zh-Hant'],
+  PH: ['en-PH','PH','PH:en'],
+  MY: ['en-MY','MY','MY:en'],
+  HK: ['zh-HK','HK','HK:zh-Hant'],
+  SA: ['ar','SA','SA:ar'],
+  PL: ['pl','PL','PL:pl'],
+  NL: ['nl','NL','NL:nl'],
+  AR: ['es-419','AR','AR:es-419'],
+  CO: ['es-419','CO','CO:es-419'],
+  EG: ['ar','EG','EG:ar'],
+  ZA: ['en-ZA','ZA','ZA:en'],
+  NG: ['en-NG','NG','NG:en'],
+  PK: ['en-PK','PK','PK:en']
 };
 const CATS = ['food', 'tech', 'life', 'culture', 'fashion', 'wellness', 'travel'];
 const STATUSES = ['hot', 'rising', 'new', 'talked'];
@@ -40,6 +78,33 @@ export function parseRss(xml) {
   })).filter(i => i.term);
 }
 const RAW = {};   // 나라별 원본 검색어 (감정 통계용)
+const META = {};  // 나라별 메모 (뉴스만으로 만들었는지 등)
+
+/* ---------- 1-2. 구글 뉴스 헤드라인 (제목·링크·출처만 가져와요. 기사 본문은 읽지 않아요) ---------- */
+export function parseNews(xml) {
+  const seen = new Set(), out = [];
+  for (const it of xml.split('<item>').slice(1)) {
+    let title = tag(it, 'title'); const source = tag(it, 'source'), url = tag(it, 'link');
+    if (source && title.endsWith(' - ' + source)) title = title.slice(0, -(source.length + 3));
+    if (!title || !url) continue;
+    const key = title.toLowerCase().slice(0, 40);
+    if (seen.has(key)) continue;
+    seen.add(key); out.push({ title: title.slice(0, 160), source: (source || '출처').slice(0, 40), url });
+  }
+  return out.slice(0, 20);
+}
+async function fetchT(url, ms = 15000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; earth-lately-collector)' }, signal: c.signal }); } finally { clearTimeout(t); }
+}
+async function fetchPress(cc) {   // 실패해도 수집은 계속돼요 (빈 목록)
+  const g = GN[cc]; if (!g) return [];
+  try {
+    const r = await fetchT(`https://news.google.com/rss?hl=${g[0]}&gl=${g[1]}&ceid=${encodeURIComponent(g[2])}`);
+    if (!r.ok) throw new Error('GN ' + r.status);
+    return parseNews(await r.text());
+  } catch (e) { log(`  ${cc} 구글 뉴스 건너뜀: ${e.message || e.name}`); return []; }
+}
 async function fetchTrends(geo) {
   const r = await fetch(`https://trends.google.com/trending/rss?geo=${geo}`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; earth-lately-collector)' } });
   if (!r.ok) throw new Error('RSS ' + r.status);
@@ -78,28 +143,41 @@ const SYSTEM = `너는 '지구 근황' 앱의 에디터야. 나라별 구글 트
 - 기사 문장을 그대로 옮기지 말고 네 말로 짧게 요약해. 한국어, 부드러운 '~요' 체.
 - 글 안에서는 큰따옴표(\")를 쓰지 말고 작은따옴표(')를 써. 줄바꿈도 넣지 마.
 - 각 화제는 이런 JSON 모양이야 (JSON만 출력, 다른 말 금지):
-{"topics":[{"items":[입력 항목 번호들],"keyword":"한국어 키워드 2~8자","slug":"english-kebab-case","title":"화제 이름 12자 안팎","en":"English Title","short":"한 줄 요약 40자 이내","status":"hot|rising|new","category":"food|tech|life|culture|fashion|wellness|travel","area":"그 나라 안의 도시나 지역 이름(나라 이름은 쓰지 말고, 모르면 빈 문자열)","photo":"사진 검색어(영어 2~4단어) 또는 빈 문자열","why":["왜 화제인지 짧은 구 3개"],"what":[{"head":"소제목","text":"한두 문장"},{"head":"","text":""},{"head":"","text":""}],"news":[{"ref":"항목번호:뉴스번호","title":"기사 제목을 한국어로 옮긴 것","summary":"한 줄 요약"}]}]}
+{"topics":[{"items":[입력 항목 번호들],"keyword":"한국어 키워드 2~8자","slug":"english-kebab-case","title":"화제 이름 12자 안팎","en":"English Title","short":"한 줄 요약 40자 이내","status":"hot|rising|new","category":"food|tech|life|culture|fashion|wellness|travel","area":"그 나라 안의 도시나 지역 이름(나라 이름은 쓰지 말고, 모르면 빈 문자열)","photo":"사진 검색어(영어 2~4단어) 또는 빈 문자열","why":["왜 화제인지 짧은 구 3개"],"what":[{"head":"소제목","text":"한두 문장"},{"head":"","text":""},{"head":"","text":""}],"pr":[보도 번호들],"news":[{"ref":"항목번호:뉴스번호 또는 P번호","title":"기사 제목을 한국어로 옮긴 것","summary":"한 줄 요약"}]}]}
 - photo: 이 화제의 분위기를 보여주는 일반적인 장면을 영어 검색어로 (예: 'autumn forest', 'stock market screen', 'tennis court'). 실존 인물 이름, 특정 팀·브랜드·사건 이름은 쓰지 마. 인물·정치·사건이 중심이면 빈 문자열.
 - status: 검색량이 가장 크거나 가장 큰 화제는 hot, 나머지는 rising 또는 new. category는 어울리는 걸 고르되 스포츠·사회·날씨는 culture 또는 life.
-- news는 화제당 2개(없으면 1개). ref는 입력에 있는 번호만 써.`;
+- news는 화제당 2~3개(없으면 1개). ref는 입력에 있는 번호만 써. 보도 항목(P번호)을 쓸 때 ref는 'P3'처럼 적어.
+- 입력 끝에 [오늘의 주요 보도]가 있으면: 검색 항목과 같은 이야기를 다루는 보도의 번호를 pr에 숫자로 적어 (예: "pr":[0,3], 없으면 []). 보도는 맥락 확인용이야. 보도만 있고 검색 항목에 없는 이야기로 화제를 만들지 마. 같은 이야기의 보도가 있으면 news에 1개 포함해.
+- JSON의 각 화제에 "pr" 필드를 추가해.`;
 
-function promptFor(cc, items) {
+function promptFor(cc, items, press = []) {
   const lines = items.map((it, i) => `#${i} ${it.term} (검색량 ${it.traffic}+)\n` + it.news.slice(0, 3).map((n, j) => `  ${i}:${j} [${n.source}] ${n.title}`).join('\n'));
-  return `나라: ${COUNTRIES[cc][1]} (${cc})\n오늘 날짜: ${TODAY}\n\n${lines.join('\n')}`;
+  const pr = press.length ? `\n\n[오늘의 주요 보도 · 구글 뉴스]\n` + press.map((p, i) => `P${i} [${p.source}] ${p.title}`).join('\n') : '';
+  return `나라: ${COUNTRIES[cc][1]} (${cc})\n오늘 날짜: ${TODAY}\n\n${lines.join('\n')}${pr}`;
 }
 
 /* 한 나라 -> 검증된 화제 목록 */
 async function buildCountry(cc, prevSlugs) {
-  const items = await fetchTrends(COUNTRIES[cc][0]);
-  if (!items.length) throw new Error('항목 없음');
-  RAW[cc] = items;
-  const out = await claude(SYSTEM, promptFor(cc, items));
+  let items = [], trendErr = '';
+  try { items = await fetchTrends(COUNTRIES[cc][0]); } catch (e) { trendErr = e.message; }
+  const press = await fetchPress(cc);
+  let usePress = press;
+  if (!items.length) {   // 구글 트렌드가 안 되는 나라는 뉴스 헤드라인만으로 만들어요 (감정 통계는 만들지 않아요)
+    if (!press.length) throw new Error('항목 없음' + (trendErr ? ` (트렌드 ${trendErr}, 뉴스도 없음)` : ''));
+    items = press.map(p => ({ term: p.title, traffic: 0, news: [{ title: p.title, source: p.source, url: p.url }] }));
+    usePress = []; META[cc] = { newsOnly: true }; log(`  ${cc} 트렌드 없음(${trendErr || '빈 목록'}) → 뉴스 헤드라인으로 대체`);
+  } else RAW[cc] = items;
+  const out = await claude(SYSTEM, promptFor(cc, items, usePress));
   const topics = [], rej = { 근거부족: 0, 뉴스없음: 0, 내용부족: 0, slug없음: 0 };
   for (const t of out.topics || []) {
     const idx = (t.items || []).filter(i => Number.isInteger(i) && items[i]);
-    const news = (t.news || []).map(n => {
-      const [a, b] = String(n.ref || '').split(':').map(Number);
-      const src = items[a]?.news?.[b];
+    let isPress = false;
+    const prList = (Array.isArray(t.pr) ? t.pr : []).filter(i => Number.isInteger(i) && usePress[i]);
+    const news = (t.news || []).slice(0, 3).map(n => {
+      const ref = String(n.ref || '');
+      let src;
+      if (/^P\d+$/.test(ref)) { src = usePress[+ref.slice(1)]; if (src) isPress = true; }
+      else { const [a, b] = ref.split(':').map(Number); src = items[a]?.news?.[b]; }
       return src && n.title && n.summary ? { title: String(n.title).slice(0, 120), source: src.source || '출처', url: src.url || null, summary: String(n.summary).slice(0, 160) } : null;
     }).filter(Boolean);
     /* Claude가 모양을 조금 다르게 줘도 읽어요: 글자만 / [제목,글] / {head|title, text|body} */
@@ -118,7 +196,7 @@ async function buildCountry(cc, prevSlugs) {
       slug, keyword: String(t.keyword || t.title).slice(0, 16), title: String(t.title).slice(0, 30), en: String(t.en || t.title).slice(0, 40), short: String(t.short).slice(0, 60),
       status: STATUSES.includes(t.status) ? t.status : 'rising', category: CATS.includes(t.category) ? t.category : 'life',
       area: (a => (Object.values(COUNTRIES).some(c => c[1] === a) ? '' : a))(String(t.area || '').trim().slice(0, 12)), photoQuery: String(t.photo || '').replace(/[^\w\s-]/g, ' ').trim().slice(0, 40), why, what, news,
-      traffic: Math.max(...idx.map(i => items[i].traffic))
+      traffic: Math.max(...idx.map(i => items[i].traffic)), press: !!usePress.length && (isPress || prList.length > 0)
     });
   }
   if (!topics.length) throw new Error(`쓸 만한 화제가 없어요 (후보 ${items.length}개 중 Claude가 고른 ${(out.topics || []).length}개, 버려진 이유: ${JSON.stringify(rej)}, 상위 검색어: ${items.slice(0, 5).map(i => i.term).join(' / ')})`);
@@ -191,6 +269,15 @@ export async function main() {
   }
   const done = Object.keys(results);
   if (!done.length) throw new Error('모든 나라가 실패했어요');
+  /* 앱(DB)에 나라·도시가 등록된 곳만 화제를 저장해요. 아직 없는 나라는 감정 통계만 저장해요 */
+  let saveCcs = done, notReg = [];
+  if (!DRY) {
+    const [cs, cts] = await Promise.all([sb('GET', 'countries?select=cc'), sb('GET', 'cities?select=id')]);
+    const regC = new Set(cs.map(r => r.cc)), regT = new Set(cts.map(r => r.id));
+    saveCcs = done.filter(cc => regC.has(cc) && regT.has(COUNTRIES[cc][2]));
+    notReg = done.filter(cc => !saveCcs.includes(cc));
+    if (notReg.length) log('앱에 아직 등록되지 않아 화제 저장을 건너뛰는 나라:', notReg.join(', '));
+  }
 
   /* 나라 사이에 같은 이야기면 한 키워드로 묶기 */
   const flat = done.flatMap(cc => results[cc].map((t, i) => ({ id: `${cc}#${i}`, cc, t })));
@@ -222,9 +309,9 @@ export async function main() {
   } else {
     /* 새 행을 먼저 넣고, 그 나라의 예전 행(샘플 포함)을 지워서 빈 시간이 없게 해요 */
     const kws = new Map();
-    flat.forEach(f => kws.set(f.t.slug, f.t.keyword));
-    await sb('POST', 'keywords?on_conflict=id', [...kws].map(([id, title]) => ({ id, title })), 'resolution=merge-duplicates,return=minimal');
-    for (const cc of done) {
+    flat.filter(f => saveCcs.includes(f.cc)).forEach(f => kws.set(f.t.slug, f.t.keyword));
+    if (kws.size) await sb('POST', 'keywords?on_conflict=id', [...kws].map(([id, title]) => ({ id, title })), 'resolution=merge-duplicates,return=minimal');
+    for (const cc of saveCcs) {
       const rows = results[cc].map((t, i) => ({
         id: `${cc.toLowerCase()}-${STAMP}-${i + 1}`, keyword_id: t.slug, cc, city_id: COUNTRIES[cc][2], area: t.area || null,
         title: t.title, title_en: t.en, short_desc: t.short, status: t.status, category: t.category, pattern: hash(t.title) % 8,
@@ -254,7 +341,9 @@ export async function main() {
   }
 
   const summary = `## 수집 결과 (${TODAY}${DRY ? ', 시험 실행: 저장 안 함' : ''})\n성공 ${done.length}개국 / 실패 ${failed.length}개국 · 감정 통계 ${sentRows.length}건 (긍정 ${tally.positive || 0} / 중립 ${tally.neutral || 0} / 부정 ${tally.negative || 0})\n\n` +
-    done.map(cc => `- **${cc}** ${results[cc].map(t => `${t.title}(${t.status}${t.photo ? ', 사진 있음' : ''})`).join(', ')}`).join('\n') + (failed.length ? `\n\n실패:\n${failed.map(f => '- ' + f).join('\n')}` : '') + '\n';
+    done.map(cc => `- **${cc}**${META[cc]?.newsOnly ? ' (뉴스 기반)' : ''}${notReg.includes(cc) ? ' (앱 미등록: 저장 안 함)' : ''} ${results[cc].map(t => `${t.title}(${t.status}${t.press ? ', 검색+보도' : ''}${t.photo ? ', 사진 있음' : ''})`).join(', ')}`).join('\n') +
+    `\n\n검색+보도 동시 확인된 화제: ${done.reduce((n, cc) => n + results[cc].filter(t => t.press).length, 0)} / ${done.reduce((n, cc) => n + results[cc].length, 0)}` +
+    (notReg.length ? `\n앱에 등록되지 않은 나라(화제 저장 건너뜀, 감정 통계는 저장): ${notReg.join(', ')}` : '') + (failed.length ? `\n\n실패:\n${failed.map(f => '- ' + f).join('\n')}` : '') + '\n';
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
 }
